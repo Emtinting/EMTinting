@@ -1,3 +1,4 @@
-media/ppf-3d/*.glb
+# Vehicle models are not committed unless their license allows public redistribution.
+*.glb
 # CC BY 4.0 model, redistributable with attribution (see CAR-CONCEPT-LICENSE.md)
 !car-concept.glb

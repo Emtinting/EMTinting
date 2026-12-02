@@ -444,7 +444,8 @@ ${CLASSIFY}`;
     if (!factory.color) factory.color = (src.color || new THREE.Color(0xb00000)).clone();
     if (!mesh.geometry.attributes.normal) mesh.geometry.computeVertexNormals();
     let meshPanel = -1;
-    for (const [panel, names] of Object.entries(panelMap)) if (anyMatch(mesh.name, names)) meshPanel = MESH_PANEL_IDS[panel] ?? -1;
+    const meshNames = [mesh.name, mesh.parent && mesh.parent.name].filter(Boolean);   // exporters often name the parent node, not the mesh
+    for (const [panel, names] of Object.entries(panelMap)) if (meshNames.some(nm => anyMatch(nm, names))) meshPanel = MESH_PANEL_IDS[panel] ?? -1;
     mesh.material = makePaint(src, meshPanel);
     const mat = new THREE.ShaderMaterial({
       vertexShader: FILM_VS, fragmentShader: FILM_FS,
