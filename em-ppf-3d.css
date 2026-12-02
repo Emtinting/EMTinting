@@ -1,0 +1,89 @@
+/* EM Tinting — HiTEK PPF 3D configurator */
+#ppf-3d{--p3-red:#e21a22;--p3-blue:#2f8cff;--p3-line:rgba(255,255,255,.09);--p3-mute:#9a9ca3;background:radial-gradient(120% 70% at 50% 0%,#111114 0%,#050506 62%) #050506;color:#f4f4f5;padding:clamp(56px,8vw,110px) max(4vw,16px) clamp(48px,6vw,80px);border-top:1px solid rgba(226,26,34,.28);font-family:Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+#ppf-3d[hidden]{display:none!important}
+#ppf-3d *{box-sizing:border-box}
+#ppf-3d .ppf3d-inner{max-width:1360px;margin:0 auto}
+#ppf-3d .ppf3d-head{display:grid;grid-template-columns:1.2fr .8fr;gap:20px 60px;align-items:end;margin-bottom:clamp(22px,3vw,34px)}
+#ppf-3d .ppf3d-eyebrow{margin:0 0 14px;display:flex;align-items:center;gap:10px;font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#ff4a50}
+#ppf-3d .ppf3d-eyebrow:before{content:"";width:28px;height:2px;background:var(--p3-red)}
+#ppf-3d h2{margin:0;font-size:clamp(34px,5.2vw,68px);line-height:.98;letter-spacing:-.045em;font-weight:820;color:#fff}
+#ppf-3d h2 em{font-style:normal;color:var(--p3-red)}
+#ppf-3d .ppf3d-sub{margin:0;justify-self:end;max-width:470px;color:var(--p3-mute);font-size:16px;line-height:1.55}
+
+#ppf-3d .ppf3d-stage{position:relative;height:min(68vh,640px);min-height:380px;border-radius:18px;overflow:hidden;background:#050506;box-shadow:0 0 0 1px var(--p3-line),0 40px 120px -40px rgba(226,26,34,.22),0 30px 80px -30px #000}
+#ppf-3d .ppf3d-view{position:absolute;inset:0;touch-action:none;cursor:grab}
+#ppf-3d .ppf3d-view:active{cursor:grabbing}
+#ppf-3d .ppf3d-view canvas{display:block;opacity:0;transition:opacity 1.2s ease}
+#ppf-3d .ppf3d-stage[data-state=ready] .ppf3d-view canvas{opacity:1}
+#ppf-3d .ppf3d-loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;color:#6b6d73;font-size:11px;letter-spacing:.22em;text-transform:uppercase;pointer-events:none;transition:opacity .6s ease}
+#ppf-3d .ppf3d-progress{width:160px;height:2px;background:rgba(255,255,255,.08);overflow:hidden}
+#ppf-3d .ppf3d-progress i{display:block;height:100%;background:var(--p3-red);transform:scaleX(.04);transform-origin:left;transition:transform .2s}
+#ppf-3d .ppf3d-stage[data-state=ready] .ppf3d-loading{opacity:0}
+#ppf-3d .ppf3d-stage[data-state=error] .ppf3d-progress{display:none}
+#ppf-3d .ppf3d-hud{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:flex-start;padding:clamp(14px,2.2vw,26px);pointer-events:none;text-shadow:0 2px 16px rgba(0,0,0,.8)}
+#ppf-3d .ppf3d-hud>div:first-child{display:grid;gap:4px;opacity:0;transition:opacity .9s ease .5s}
+#ppf-3d .ppf3d-stage[data-state=ready] .ppf3d-hud>div:first-child{opacity:1}
+#ppf-3d .ppf3d-brand{font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#c9cacf}
+#ppf-3d .ppf3d-brand b{color:var(--p3-red);font-style:italic;letter-spacing:.02em;font-size:14px;margin-right:4px}
+#ppf-3d .ppf3d-hud-name{font-size:clamp(24px,3vw,40px);font-weight:800;letter-spacing:-.03em;color:#fff;line-height:1}
+#ppf-3d .ppf3d-hud-sub{font-size:12px;color:var(--p3-mute)}
+#ppf-3d .ppf3d-hud-sub:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--p3-blue);box-shadow:0 0 10px var(--p3-blue);margin-right:7px;vertical-align:1px}
+#ppf-3d .ppf3d-tools{display:flex;gap:8px;pointer-events:auto}
+#ppf-3d .ppf3d-tools button{appearance:none;border:1px solid rgba(255,255,255,.16);background:rgba(10,10,12,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#e9e9ec;font:600 12px/1 inherit;letter-spacing:.05em;padding:10px 14px;border-radius:999px;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+#ppf-3d .ppf3d-tools button[aria-pressed=true]{border-color:var(--p3-red);background:rgba(226,26,34,.2)}
+#ppf-3d .ppf3d-hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7b7d83;pointer-events:none;white-space:nowrap}
+#ppf-3d .ppf3d-vehicle{position:absolute;right:clamp(14px,2.2vw,26px);bottom:12px;font-size:11px;color:#5d5f65;pointer-events:none}
+
+#ppf-3d .ppf3d-mode{display:inline-flex;gap:4px;padding:4px;margin:22px 0 16px;border:1px solid var(--p3-line);border-radius:999px;background:#0b0b0d}
+#ppf-3d .ppf3d-mode button{appearance:none;border:0;background:transparent;color:#b9bac0;font:700 13px/1 inherit;letter-spacing:.04em;padding:12px 18px;border-radius:999px;cursor:pointer;touch-action:manipulation}
+#ppf-3d .ppf3d-mode button.is-active{background:var(--p3-red);color:#fff}
+#ppf-3d .ppf3d-packages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#ppf-3d .ppf3d-packages button,#ppf-3d .ppf3d-colors button,#ppf-3d .ppf3d-finishes button{appearance:none;font:inherit;color:#e6e6e9;background:#0d0d10;border:1px solid var(--p3-line);border-radius:12px;cursor:pointer;transition:border-color .25s,background .25s,transform .25s,box-shadow .25s;touch-action:manipulation}
+#ppf-3d .ppf3d-packages button{display:grid;gap:6px;align-content:start;text-align:left;padding:16px 16px 18px;min-height:132px}
+#ppf-3d .ppf3d-num{font-size:11px;font-weight:800;color:var(--p3-red);letter-spacing:.14em}
+#ppf-3d .ppf3d-packages b{font-size:17px;letter-spacing:-.01em}
+#ppf-3d .ppf3d-packages small{font-size:13px;line-height:1.45;color:var(--p3-mute)}
+#ppf-3d button:hover:not(:disabled){border-color:rgba(255,255,255,.25)}
+#ppf-3d .ppf3d-packages button.is-active{border-color:var(--p3-red);background:linear-gradient(180deg,rgba(226,26,34,.16),rgba(226,26,34,.03));box-shadow:0 14px 30px -16px rgba(226,26,34,.7);transform:translateY(-2px)}
+#ppf-3d .ppf3d-packages button.is-active small{color:#d5d6da}
+#ppf-3d .ppf3d-color-pane{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px 28px;align-items:start}
+#ppf-3d .ppf3d-label{display:block;margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#77797f}
+#ppf-3d .ppf3d-colors{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+#ppf-3d .ppf3d-colors button{display:grid;justify-items:center;gap:7px;padding:12px 4px 10px}
+#ppf-3d .ppf3d-colors span{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),rgba(255,255,255,0) 45%),var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.5)}
+#ppf-3d .ppf3d-colors span.is-factory{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.5),rgba(255,255,255,0) 45%),conic-gradient(from 210deg,#7a0c10,#e21a22,#7a0c10)}
+#ppf-3d .ppf3d-colors small{font-size:11px;color:var(--p3-mute);text-align:center;line-height:1.2}
+#ppf-3d .ppf3d-colors button.is-active,#ppf-3d .ppf3d-finishes button.is-active{border-color:var(--p3-red);background:linear-gradient(180deg,rgba(226,26,34,.16),rgba(226,26,34,.03))}
+#ppf-3d .ppf3d-colors button.is-active small{color:#fff}
+#ppf-3d .ppf3d-finishes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#ppf-3d .ppf3d-finishes button{min-height:52px;font-size:14px;font-weight:650}
+#ppf-3d .ppf3d-finishes button:disabled{opacity:.4;cursor:not-allowed}
+#ppf-3d button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#ppf-3d .ppf3d-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px 24px;margin-top:22px;padding-top:20px;border-top:1px solid var(--p3-line)}
+#ppf-3d .ppf3d-note{margin:0;max-width:720px;color:#6a6c72;font-size:12px;line-height:1.5}
+#ppf-3d .ppf3d-quote{appearance:none;border:0;cursor:pointer;min-height:52px;padding:0 26px;border-radius:4px;background:var(--p3-red);color:#fff;font:800 14px/1 inherit;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 12px 30px -10px rgba(226,26,34,.65);transition:transform .2s,background .2s}
+#ppf-3d .ppf3d-quote:hover{background:#c5121a;transform:translateY(-2px)}
+
+@media (max-width:980px){
+  #ppf-3d .ppf3d-head{grid-template-columns:1fr}
+  #ppf-3d .ppf3d-sub{justify-self:start}
+  #ppf-3d .ppf3d-packages{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ppf-3d .ppf3d-color-pane{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  #ppf-3d{padding-left:16px;padding-right:16px}
+  #ppf-3d .ppf3d-stage{height:62vh;min-height:360px;max-height:560px;border-radius:14px}
+  #ppf-3d .ppf3d-tools{flex-direction:column;align-items:flex-end;gap:6px}
+  #ppf-3d .ppf3d-tools button{padding:8px 11px;font-size:11px}
+  #ppf-3d .ppf3d-hud-sub{max-width:200px;line-height:1.4}
+  #ppf-3d .ppf3d-vehicle{display:none}
+  #ppf-3d .ppf3d-hint{font-size:10px}
+  #ppf-3d .ppf3d-mode{display:flex}
+  #ppf-3d .ppf3d-mode button{flex:1;padding:12px 8px}
+  #ppf-3d .ppf3d-packages button{min-height:0;padding:14px}
+  #ppf-3d .ppf3d-packages small{font-size:12px}
+  #ppf-3d .ppf3d-colors{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #ppf-3d .ppf3d-foot{flex-direction:column;align-items:stretch}
+  #ppf-3d .ppf3d-quote{width:100%}
+}
+@media (prefers-reduced-motion:reduce){#ppf-3d *{transition:none!important}}

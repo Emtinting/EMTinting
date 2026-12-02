@@ -153,6 +153,7 @@ html[data-service-page] #local-window-tinting{display:none!important}
 </style>
 <link rel="stylesheet" href="em26-polish.css?v=20261120-1">
 <link rel="stylesheet" href="em-tint-simulator.css?v=20261202-1">
+<link rel="stylesheet" href="em-ppf-3d.css?v=20261202-1">
 </head>
 <body>
 <header class="site-header em26-header">
@@ -181,6 +182,21 @@ html[data-service-page] #local-window-tinting{display:none!important}
 <article class="em26-ppf-card"><a href="/?service=ppf#ppf-showcase" class="em-service-card-link" target="_blank" rel="noopener" aria-describedby="em-service-new-tab" aria-labelledby="em-service-title-2"><div class="em26-service-photo em26-ppf-photo" role="img" aria-label="Black BMW receiving front-end paint protection film"></div><h3 id="em-service-title-2">Paint Protection Film (PPF)</h3><p>Protect against rock chips, scratches, and daily wear.</p><span class="em-service-card-cta" aria-hidden="true">Explore PPF Coverage →</span></a></article>
 <article class="em26-tint-card"><a class="em-service-card-link" href="/?service=ceramic-coating#ceramic-coating" target="_blank" rel="noopener" aria-describedby="em-service-new-tab" aria-labelledby="em-service-title-3"><div class="em26-service-photo em26-coating-photo"></div><h3 id="em-service-title-3">Ceramic Coating</h3><p>Long-lasting shine and enhanced protection.</p><span class="em-service-card-cta" aria-hidden="true">Explore Ceramic Coating →</span></a></article>
 <article class="em26-tint-card"><a class="em-service-card-link" href="/?service=paint-correction#paint-correction" target="_blank" rel="noopener" aria-describedby="em-service-new-tab" aria-labelledby="em-service-title-4"><div class="em26-service-photo" style="background-image:url('https://images.unsplash.com/photo-1603386329225-868f9b1ee6c9?auto=format&fit=crop&w=800&q=80')"></div><h3 id="em-service-title-4">Paint Correction</h3><p>Restore clarity and bring back the gloss.</p><span class="em-service-card-cta" aria-hidden="true">Explore Paint Correction →</span></a></article>
+</div></section>
+<section id="ppf-3d" aria-labelledby="ppf3d-title" hidden data-enabled="false" data-config="media/ppf-3d/vehicle.json" data-bundle="em-ppf-3d.js?v=20261202-1"><div class="ppf3d-inner">
+<div class="ppf3d-head"><div><p class="ppf3d-eyebrow">HiTEK PPF &middot; 3D Configurator</p><h2 id="ppf3d-title">Protect every <em>curve</em>.</h2></div>
+<p class="ppf3d-sub">Spin the car, pick a coverage package and watch HiTEK paint protection film flow onto the exact panels it covers. Switch to color PPF to restyle the whole car.</p></div>
+<div class="ppf3d-stage" data-state="loading">
+<div class="ppf3d-view" role="img" aria-label="Interactive 3D vehicle showing the selected paint protection film coverage. Drag to rotate, pinch or scroll to zoom."></div>
+<div class="ppf3d-loading"><span class="ppf3d-status">Loading showroom</span><span class="ppf3d-progress"><i></i></span></div>
+<div class="ppf3d-hud"><div><span class="ppf3d-brand"><b>HiTEK</b> PPF</span><span class="ppf3d-hud-name">Full Front</span><span class="ppf3d-hud-sub">HiTEK clear PPF</span></div>
+<div class="ppf3d-tools"><button type="button" class="ppf3d-rotate" aria-pressed="true">Auto-rotate</button><button type="button" class="ppf3d-reset">Reset view</button></div></div>
+<span class="ppf3d-hint">Drag to rotate &middot; Pinch to zoom</span><span class="ppf3d-vehicle"></span>
+</div>
+<div class="ppf3d-mode" role="tablist" aria-label="Simulator mode"><button type="button" role="tab" data-mode="coverage">Clear PPF coverage</button><button type="button" role="tab" data-mode="color">Color PPF</button></div>
+<div data-pane="coverage"><div class="ppf3d-packages" role="radiogroup" aria-label="Coverage package"></div></div>
+<div data-pane="color" hidden><div class="ppf3d-color-pane"><div><span class="ppf3d-label">Film color</span><div class="ppf3d-colors" role="radiogroup" aria-label="Film color"></div></div><div><span class="ppf3d-label">Finish</span><div class="ppf3d-finishes" role="radiogroup" aria-label="Film finish"></div></div></div></div>
+<div class="ppf3d-foot"><p class="ppf3d-note">3D visualization. Clear HiTEK PPF is virtually invisible on the car; blue shows where the film goes. Color examples are illustrative; ask us for the current HiTEK color range. Exact coverage is confirmed for your vehicle at quote time.</p><button type="button" class="ppf3d-quote">Quote Full Front</button></div>
 </div></section>
 <section id="ppf-showcase" class="em26-section em26-ppf-showcase" aria-labelledby="ppf-title">
   <p class="em26-eyebrow">HITEK PAINT PROTECTION FILM</p>
@@ -510,4 +526,5 @@ form.addEventListener('submit',async e=>{e.preventDefault();statusEl.textContent
 })();
 </script>
 <script src="em-tint-simulator.js?v=20261202-1" defer></script>
+<script src="em-ppf-3d-boot.js?v=20261202-1" defer></script>
 </body></html>
