@@ -1,1 +1,3 @@
 media/ppf-3d/*.glb
+# CC BY 4.0 model, redistributable with attribution (see CAR-CONCEPT-LICENSE.md)
+!car-concept.glb

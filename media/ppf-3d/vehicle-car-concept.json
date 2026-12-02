@@ -1,0 +1,25 @@
+{
+  "name": "Concept coupe",
+  "model": "car-concept.glb",
+  "lengthMeters": 4.36,
+  "keepSourcePaint": true,
+
+  "bodyMaterials": ["Paint 1 Carmine", "Paint 2 Carmine"],
+  "glassMaterials": ["Glass"],
+
+  "wheels": { "fl": "WheelFrontL", "fr": "WheelFrontR", "rl": "WheelRearL", "rr": "WheelRearR" },
+
+  "panels": {
+    "doors": ["/^BodyDoor[LR](Color[12]|Handle02)$/"],
+    "mirrors": ["/^BodyDoor[LR]MirrorColor[12]$/"],
+    "roof": ["BodyRoofPanel"]
+  },
+
+  "tuning": { "partialCutFromFrontM": 0.85 },
+
+  "credit": {
+    "text": "3D model: “Car Concept” by Eric Chadwick / Darmstadt Graphics Group, based on a CC0 model by Unity Fan. Licensed CC BY 4.0; modified by EM Tinting (logos and license plate removed, compressed).",
+    "url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
+    "license": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}
