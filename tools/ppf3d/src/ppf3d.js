@@ -110,12 +110,23 @@ float revealAt(float s, float e, vec3 w){
   float wob = (sin(w.y * 23.0 + w.z * 7.0) * 0.5 + sin(w.z * 31.0 - w.y * 11.0) * 0.5) * 0.006;
   return 1.0 - smoothstep(e - 0.016, e, s + wob);
 }
+// Wet slip-solution zone just behind the squeegee; w = per-panel wetness (fades after install).
+float wetAt(float s, float e, vec3 p, float w){
+  float d = e - s;
+  float blot = 0.65 + 0.35 * sin(p.x * 9.0 + sin(p.z * 13.0) * 1.7) * sin(p.y * 11.0 - p.z * 6.0);
+  return w * step(0.0, d) * exp(-d / 0.16) * blot;
+}
+// Film edge thickness: thin lip just ahead of the squeegee line.
+float lipAt(float s, float e){
+  return exp(-pow((s - e - 0.005) / 0.0035, 2.0)) * step(0.004, e) * step(e, 1.0);
+}
 float leadingAt(float s, float e){
-  return exp(-pow((s - e) / 0.009, 2.0)) * step(0.004, e) * step(e, 1.02);
+  return exp(-pow((s - e) / 0.0055, 2.0)) * step(0.004, e) * step(e, 1.02);
 }`;
 
 const FILM_FS = /* glsl */`
 uniform float uEdge[13];
+uniform float uWet[13];
 uniform float uOpacity;
 varying vec3 vW;
 varying vec3 vN;
@@ -126,8 +137,11 @@ void main(){
   float v = vW.y / uMax.y;
   float aw = abs(vW.z) / uMax.z;
   float id = classify(u, v, aw, n);
-  float e = uEdge[int(id + 0.5)];
+  int pi = int(id + 0.5);
+  float e = uEdge[pi];
   float s = 1.0 - u;                           // film is laid from the nose rearward
+  float wet = wetAt(s, e, vW, uWet[pi]);
+  float lip = lipAt(s, e);
   float cov = revealAt(s, e, vW);
   if (cov < 0.002) discard;
 
@@ -138,14 +152,18 @@ void main(){
   float sheen = 0.5 + 0.5 * sin((vW.x * 1.7 + vW.y * 2.3 - uTime * 0.9) * 2.4);
 
   vec3 blue = vec3(0.0, 0.48, 1.0);
-  vec3 col = blue * (0.85 + 0.9 * fres) + vec3(0.3, 0.75, 1.0) * fres * 0.4 * sheen + vec3(0.75, 0.92, 1.0) * leading * 1.6;
-  float a = (0.42 + 0.4 * fres) * cov + leading * 0.7;
+  vec3 col = blue * (0.85 + 0.9 * fres) * (1.0 - 0.25 * wet) + vec3(0.3, 0.75, 1.0) * fres * 0.4 * sheen
+    + vec3(0.8, 0.93, 1.0) * (fres * 0.9 + 0.25) * wet + vec3(0.75, 0.92, 1.0) * leading * 1.1;
+  float a = (0.42 + 0.4 * fres + 0.18 * wet) * cov + leading * 0.55 + lip * 0.35;
+  col = mix(col, vec3(0.02, 0.1, 0.22), lip * 0.6);
   gl_FragColor = vec4(col, clamp(a * uOpacity, 0.0, 0.92));
 }`;
 
 // ---------------------------------------------------------------- helpers
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const DEG = Math.PI / 180;
+// Slip solution: wet while the film is being laid, then dries off (only when film is going on).
+const wetness = (a, now) => (a.to <= a.from ? 0 : Math.max(0, Math.min(1, 1 - (now - a.t0 - a.dur) / 1400)));
 
 function makeShowroomEnv(renderer) {
   // A dark showroom with soft overhead boxes, white side strips and a low red accent strip.
@@ -343,6 +361,7 @@ export async function createConfigurator(opts) {
     uHoodW: { value: tune.hoodHalfWidth },
     uMirror: { value: new THREE.Vector4(mir.u[0], mir.u[1], mir.v[0], mir.v[1]) }, uMirrorW: { value: mir.w },
     uEdge: { value: new Array(PANELS.length).fill(0) },
+    uWet: { value: new Array(PANELS.length).fill(0) },
     uTime: { value: 0 }, uOpacity: { value: 1 }, uLift: { value: tune.liftM },
   };
 
@@ -352,6 +371,7 @@ export async function createConfigurator(opts) {
   // stays underneath so a new colour is laid over the old one, as in a real install.
   const cu = {
     uCEdge: { value: new Array(PANELS.length).fill(0) },
+    uCWet: { value: new Array(PANELS.length).fill(0) },
     uPEdge: { value: new Array(PANELS.length).fill(0) },
     uFilmColor: { value: new THREE.Color(1, 1, 1) },
     uFilm: { value: new THREE.Vector4(0.18, 0, 1, 0.03) },      // roughness, metalness, clearcoat, clearcoatRoughness
@@ -360,9 +380,9 @@ export async function createConfigurator(opts) {
   };
   const PAINT_HEAD = `
 varying vec3 vPW; varying vec3 vPN;
-uniform float uCEdge[13]; uniform float uPEdge[13];
+uniform float uCEdge[13]; uniform float uPEdge[13]; uniform float uCWet[13];
 uniform vec3 uFilmColor; uniform vec4 uFilm; uniform vec3 uPrevColor; uniform vec4 uPrev;
-float gFilm; float gPrev; float gLead;
+float gFilm; float gPrev; float gLead; float gWet; float gLip;
 ${CLASSIFY}`;
   const factory = { color: null };
   const paints = [];
@@ -389,15 +409,19 @@ ${CLASSIFY}`;
     gPrev = step(0.5, uPEdge[id]);
     gFilm = revealAt(s, uCEdge[id], vPW);
     gLead = leadingAt(s, uCEdge[id]);
+    gWet = wetAt(s, uCEdge[id], vPW, uCWet[id]) * gFilm;
+    gLip = lipAt(s, uCEdge[id]);
     diffuseColor.rgb = mix(mix(diffuseColor.rgb, uPrevColor, gPrev), uFilmColor, gFilm);
+    diffuseColor.rgb *= 1.0 - 0.22 * gWet - 0.45 * gLip;   // wet film looks deeper; edge lip casts a hairline shadow
   }`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(mix(roughnessFactor, uPrev.x, gPrev), uFilm.x, gFilm);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(mix(mix(roughnessFactor, uPrev.x, gPrev), uFilm.x, gFilm), 0.04, gWet);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = mix(mix(metalnessFactor, uPrev.y, gPrev), uFilm.y, gFilm);')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += (uFilmColor * 0.6 + vec3(0.55, 0.65, 0.75)) * gLead * 0.9;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(0.75, 0.8, 0.85) * gLead * 0.35;')
         .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
   #ifdef USE_CLEARCOAT
     material.clearcoat = mix(mix(material.clearcoat, uPrev.z, gPrev), uFilm.z, gFilm);
-    material.clearcoatRoughness = clamp(mix(mix(material.clearcoatRoughness, uPrev.w, gPrev), uFilm.w, gFilm), 0.0, 1.0);
+    material.clearcoat = mix(material.clearcoat, 1.0, gWet);
+    material.clearcoatRoughness = clamp(mix(mix(mix(material.clearcoatRoughness, uPrev.w, gPrev), uFilm.w, gFilm), 0.02, gWet), 0.0, 1.0);
   #endif`);
     };
     paints.push(m);
@@ -583,10 +607,12 @@ ${CLASSIFY}`;
     panelAnim.forEach((a, i) => {
       const k = Math.min(1, (now - a.t0) / a.dur);
       uniforms.uEdge.value[i] = a.from + (a.to - a.from) * ease(k);
+      uniforms.uWet.value[i] = wetness(a, now);
     });
     colorPanelAnim.forEach((a, i) => {
       const k = Math.min(1, (now - a.t0) / a.dur);
       cu.uCEdge.value[i] = a.from + (a.to - a.from) * ease(k);
+      cu.uCWet.value[i] = wetness(a, now);
     });
     filmOpacity += (filmOpacityTarget - filmOpacity) * 0.12;
     uniforms.uOpacity.value = filmOpacity;

@@ -52,9 +52,10 @@ async function boot() {
       onProgress: p => (bar.style.transform = `scaleX(${Math.max(0.04, Math.min(1, p))})`),
     });
   } catch (err) {
+    // Model host unreachable, blocked or the device can't render it: remove the section
+    // entirely rather than show customers a broken stage.
     console.error('[ppf-3d]', err);
-    stage.dataset.state = 'error';
-    status.textContent = 'The 3D showroom could not load on this device.';
+    root.hidden = true;
     return;
   }
   window.__ppf3d = cfg;
