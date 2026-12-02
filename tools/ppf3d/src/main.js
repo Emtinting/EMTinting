@@ -21,6 +21,9 @@ const FILMS = [
   { id: 'ir', name: 'HITEK Ceramic IR', short: 'Ceramic IR', from: 300, ir: 75, uv: 99.9, tag: 'Ceramic heat control' },
   { id: 'plus', name: 'HITEK Ceramic Plus', short: 'Ceramic Plus', from: 450, ir: 92, uv: 99.9, tag: 'Maximum comfort' },
 ];
+// Clear HiTEK PPF starting prices provided by EM Tinting (packages not listed are quoted).
+const PPF_FROM = { full: 1600, track: 1900, body: 6000 };
+const usd = n => '$' + n.toLocaleString('en-US');
 const SHADES = [70, 50, 35, 20, 15, 5];
 const shadeWord = v => (v <= 5 ? 'Limo' : v <= 15 ? 'Very dark' : v <= 20 ? 'Dark' : v <= 35 ? 'Medium' : v <= 50 ? 'Light' : 'Very light');
 const WINDOWS = {
@@ -116,7 +119,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ static UI
   pkgWrap.innerHTML = Object.entries(PACKAGES).map(([id, p], i) =>
-    `<button type="button" role="radio" data-pkg="${id}"><span class="ppf3d-num">0${i + 1}</span><b>${p.name}</b><small>${p.blurb}</small></button>`).join('');
+    `<button type="button" role="radio" data-pkg="${id}"><span class="ppf3d-num">0${i + 1}</span><b>${p.name}</b><small>${p.blurb}</small><span class="ppf3d-from">${PPF_FROM[id] ? 'Clear PPF from ' + usd(PPF_FROM[id]) : 'Quoted for your vehicle'}</span></button>`).join('');
   colorWrap.innerHTML = COLORS.map(c =>
     `<button type="button" role="radio" data-color="${c.id}" title="${c.name}" aria-label="${c.name}"><span style="--c:${c.hex || 'conic-gradient(#b5121b,#2c2d30,#b5121b)'}"${c.hex ? '' : ' class="is-factory"'}></span><small>${c.name}</small></button>`).join('');
   finishWrap.innerHTML = Object.keys(FINISHES).map(f => `<button type="button" role="radio" data-finish="${f}">${f[0].toUpperCase() + f.slice(1)}</button>`).join('');
@@ -209,6 +212,11 @@ async function boot() {
       : t.length > 3 ? `${t.length} windows` : t.map(z => WINDOWS[z]).join(', ');
     return `${film().name} · ${shades.length === 1 ? shades[0] + '% ' : 'mixed shades, '}${where}`;
   }
+  function ppfPrice() {
+    if (state.ppfType === 'color' && state.color !== 'factory') return { amount: 0, label: 'Quoted for your vehicle' };
+    const v = PPF_FROM[state.pkg];
+    return v ? { amount: v, label: `From ${usd(v)}` } : { amount: 0, label: 'Quoted for your vehicle' };
+  }
   function tintPrice() {
     const t = tinted();
     if (!t.length) return { amount: 0, label: '—', note: '' };
@@ -271,13 +279,18 @@ async function boot() {
     const tp = tintPrice();
     build.querySelector('.ppf3d-line-price-tint').textContent = tp.label;
     build.querySelectorAll('.ppf3d-line').forEach(l => l.classList.toggle('is-off', !l.querySelector('input').checked));
+    const pp = ppfPrice();
+    build.querySelector('.ppf3d-line-price-ppf').textContent = pp.label;
     let total, note = [];
-    if (state.incTint && tp.amount) total = `$${tp.amount}+`;
+    const sum = (state.incPpf ? pp.amount : 0) + (state.incTint ? tp.amount : 0);
+    const quoted = (state.incPpf && !pp.amount) || (state.incTint && !tp.amount);
+    if (sum) total = `${usd(sum)}+`;
     else if (state.incTint || state.incPpf) total = 'Custom quote';
     else total = '—';
-    if (state.incPpf) note.push(state.incTint && tp.amount ? 'plus PPF, quoted for your vehicle' : 'PPF is quoted for your exact vehicle');
+    if (sum && quoted) note.push(state.incPpf && !pp.amount ? 'plus PPF, quoted for your vehicle' : 'plus window tint, quoted per window');
+    else if (!sum && state.incPpf && !pp.amount) note.push(state.ppfType === 'color' ? 'Color PPF is quoted for your exact vehicle' : 'PPF is quoted for your exact vehicle');
     if (state.incTint && tp.note) note.push(tp.note);
-    if (state.incTint && tp.amount) note.push('Published starting price for a full vehicle; final price depends on your vehicle');
+    if (sum) note.push('Starting prices; your final price depends on your vehicle');
     build.querySelector('.ppf3d-total').textContent = total;
     build.querySelector('.ppf3d-build-note').textContent = note.join(' · ');
     build.querySelector('.ppf3d-book').disabled = !state.incPpf && !state.incTint;
@@ -487,7 +500,7 @@ async function boot() {
   // ------------------------------------------------------------------ booking hand-off
   const buildLines = () => {
     const out = ['3D build (from the EM Tinting configurator):'];
-    if (state.incPpf) out.push('- PPF: ' + ppfText());
+    if (state.incPpf) out.push('- PPF: ' + ppfText() + ' (estimate shown: ' + ppfPrice().label + ')');
     if (state.incTint) {
       out.push(`- Window tint: ${film().name}`);
       tinted().forEach(z => out.push(`  ${WINDOWS[z]}: ${state.tint[z]}%`));
