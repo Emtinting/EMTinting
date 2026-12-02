@@ -462,10 +462,11 @@ ${CLASSIFY}`;
   });
   if (!keepSource) paints.forEach(m => m.color.copy(factory.color));
 
-  // ---- window tint: a dark film layer over the original glass of each zone (front / rear / windshield).
-  // Applying rolls the film down the glass; changing shade fades; removing fades out.
-  const TINT_ZONES = ['front', 'rear', 'windshield'];
+  // ---- window tint: a dark film layer over the original glass of each zone (zones come from
+  // vehicle.json, e.g. one per window). Applying rolls the film down the glass; changing shade
+  // fades; removing fades out.
   const tintCfg = config.tintZones || {};
+  const TINT_ZONES = Object.keys(tintCfg);
   const tint = {};
   TINT_ZONES.forEach(z => {
     const meshes = [];
@@ -502,7 +503,8 @@ ${CLASSIFY}`;
       ov.renderOrder = 3; ov.raycast = () => {};
       m.add(ov);
     });
-    tint[z] = { mat, tu, op: { from: 0, to: 0 }, roll: { from: 0, to: 0 }, t0: 0, dur: 1 };
+    const c = box.getCenter(new THREE.Vector3());
+    tint[z] = { mat, tu, center: c, meshes, op: { from: 0, to: 0 }, roll: { from: 0, to: 0 }, t0: 0, dur: 1 };
   });
   // visible light transmission (5..70 %) -> how much of the view through the glass the film blocks
   const tintOpacity = vlt => (vlt == null ? 0 : Math.min(0.96, Math.max(0.2, 1 - (vlt / 100) * 0.95)));
@@ -520,7 +522,26 @@ ${CLASSIFY}`;
       else { t.op = { from: curOp, to: op }; t.roll = { from: 1, to: 1 }; t.dur = reduceMotion ? 1 : 800; }
       t.t0 = now;
     });
-    if (fly) flyTo(zones.windshield != null && zones.front == null && zones.rear == null ? { az: 14, polar: 72 } : { az: 62, polar: 76 });
+    if (fly) flyTo({ az: 62, polar: 76 });
+  }
+  // which tint zone (window) is under a screen point, or null
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function pickTint(clientX, clientY) {
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObject(car, true)[0];
+    if (!hit) return null;
+    for (const z in tint) if (tint[z].meshes.includes(hit.object)) return z;
+    return null;
+  }
+  // camera view looking at one tint zone from outside the car (no left/right mirroring)
+  function focusTint(z) {
+    const t = tint[z]; if (!t) return;
+    const c = t.center;
+    const top = c.y > H * 0.9 && Math.abs(c.z) < W2 * 0.6 && Math.abs(c.x) < L * 0.3;     // roof glass
+    const az = 90 - Math.atan2(c.x, c.z) / DEG;
+    flyTo(top ? { az: 30, polar: 30, zoom: 1.05 } : { az: Math.abs(c.z) < W2 * 0.5 ? (c.x > 0 ? 12 : 168) : az, polar: 74, zoom: 0.9 }, { mirror: false });
   }
 
   // ---- floor, shadow, lights
@@ -611,14 +632,14 @@ ${CLASSIFY}`;
     idleTimer = setTimeout(() => { if (autoRotate) controls.autoRotate = true; }, 5000);
   });
 
-  function flyTo(view) {
+  function flyTo(view, { mirror = true } = {}) {
     const now = performance.now();
     const cur = new THREE.Spherical().setFromVector3(camera.position.clone().sub(target));
     let theta = azToTheta(view.az);
     // keep the car on the same side if the opposite side is closer (symmetric coverage)
     const alt = azToTheta(-view.az);
     const d = a => Math.abs(Math.atan2(Math.sin(a - cur.theta), Math.cos(a - cur.theta)));
-    if (d(alt) < d(theta)) theta = alt;
+    if (mirror && d(alt) < d(theta)) theta = alt;
     const dTheta = Math.atan2(Math.sin(theta - cur.theta), Math.cos(theta - cur.theta));
     const r = THREE.MathUtils.clamp(fitDistance() * (view.zoom || 1), controls.minDistance, controls.maxDistance);
     camTween = { t0: now, dur: reduceMotion ? 1 : 1700, from: { r: cur.radius, th: cur.theta, ph: cur.phi }, to: { r, th: cur.theta + dTheta, ph: view.polar * DEG } };
@@ -692,7 +713,8 @@ ${CLASSIFY}`;
       t.tu.uRoll.value = t.roll.from + (t.roll.to - t.roll.from) * k;
       t.mat.visible = t.mat.opacity > 0.005;
     }
-    filmOpacity += (filmOpacityTarget - filmOpacity) * 0.12;
+    const fdt = Math.min(250, now - (frame.last || now)); frame.last = now;
+    filmOpacity += (filmOpacityTarget - filmOpacity) * (1 - Math.exp(-fdt / 110));   // time-based fade (~0.4 s)
     uniforms.uOpacity.value = filmOpacity;
     films.forEach(f => (f.visible = filmOpacity > 0.01));
     if (camTween) {
@@ -708,7 +730,16 @@ ${CLASSIFY}`;
   const api = {
     THREE, scene, camera, controls, renderer, uniforms, panelAnim,
     layout: { L, H, W2, uFA, uRA, wheelR, wsU, beltV, mirror: mir, glassCount: glass.length, bodyCount: body.length },
-    setPackage, setColorFilm, flyTo, setTint, tintZones: Object.keys(tint),
+    setPackage, setColorFilm, flyTo, setTint, focusTint, tintZones: Object.keys(tint),
+    pickTint,
+    // scroll-driven turntable: p 0..1 maps to an orbit from the front three-quarter to the side
+    scrollOrbit(p) {
+      if (camTween || interacting) return;
+      const k = ease(Math.max(0, Math.min(1, p)));
+      controls.autoRotate = false;
+      clearTimeout(idleTimer);
+      setSpherical(azToTheta(-50 + 95 * k), (80 - 13 * k) * DEG, fitDistance() * (1.3 - 0.3 * k));
+    },
     setFilmVisible(on) { filmOpacityTarget = on ? 1 : 0; },
     setAutoRotate(on) { autoRotate = on && !reduceMotion; controls.autoRotate = autoRotate && !camTween && !interacting; },
     resetView() { flyTo({ az: 35, polar: 68 }); },

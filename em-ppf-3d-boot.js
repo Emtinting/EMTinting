@@ -7,7 +7,10 @@
     var c = document.createElement('canvas');
     if (!(c.getContext('webgl2'))) return;
   } catch (e) { return; }
-  var anchor = document.getElementById('ppf-showcase') || root.parentNode;
+  // Reserve the section's space right away (it shows its loading state) so the page doesn't
+  // jump when the 3D bundle arrives while the visitor is scrolling nearby.
+  root.hidden = false;
+  var anchor = root;
   var loaded = false;
   function load() {
     if (loaded) return;
@@ -17,6 +20,8 @@
     s.async = true;
     document.body.appendChild(s);
   }
+  // a shared build link (?build=...) opens the configurator straight away
+  if (/[?&]build=/.test(location.search)) return load();
   if (!('IntersectionObserver' in window)) return load();
   var io = new IntersectionObserver(function (es) {
     if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); load(); }
