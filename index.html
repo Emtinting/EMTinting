@@ -152,6 +152,7 @@ html[data-service-page] #local-window-tinting{display:none!important}
 #services .em-service-card-link:focus-visible{outline:3px solid #df2339;outline-offset:-4px}
 </style>
 <link rel="stylesheet" href="em26-polish.css?v=20261120-1">
+<link rel="stylesheet" href="em-tint-simulator.css?v=20261202-1">
 </head>
 <body>
 <header class="site-header em26-header">
@@ -243,8 +244,25 @@ html[data-service-page] #local-window-tinting{display:none!important}
     </div>
   </div>
 </section>
+<section id="tint-simulator" aria-labelledby="emts-title"><div class="emts-inner">
+<div class="emts-head"><div><p class="emts-eyebrow">Window Tint Simulator</p><h2 id="emts-title">See your shade <em>before</em> we install it.</h2></div>
+<p class="emts-sub">Choose a glass area and a VLT shade, then watch the film go on a red BMW M3. The lower the percentage, the darker the tint.</p></div>
+<div class="emts-stage" data-state="loading">
+<canvas class="emts-canvas" role="img" aria-label="Red BMW M3 side profile showing the selected window tint shades"></canvas>
+<div class="emts-loading">Preparing studio</div>
+<div class="emts-hud"><div class="emts-readout" aria-live="polite"><span class="emts-readout-zone">Front + rear</span><span class="emts-readout-value"><b>20</b><i>%</i></span><span class="emts-readout-label">VLT</span></div>
+<div class="emts-tools"><button type="button" class="emts-compare" aria-pressed="false" title="Press and hold to see factory glass">Hold: before</button><button type="button" class="emts-view">Close-up</button></div></div>
+</div>
+<div class="emts-controls">
+<div><span class="emts-label" id="emts-zone-label">Glass area</span><div class="emts-zones" role="radiogroup" aria-labelledby="emts-zone-label"></div></div>
+<div><span class="emts-label" id="emts-shade-label">Tint shade (VLT)</span><div class="emts-shades" role="radiogroup" aria-labelledby="emts-shade-label"></div></div>
+</div>
+<div class="emts-foot"><div class="emts-summary" aria-live="polite"></div><button type="button" class="emts-book">Book this look <span aria-hidden="true">&rarr;</span></button>
+<p class="emts-legal" hidden></p>
+<p class="emts-note">Simulated preview. The actual look depends on the film, your vehicle&rsquo;s factory glass and the lighting.</p></div>
+</div></section>
 <section id="film" class="em26-section em26-dark"><p class="em26-eyebrow">PREMIUM WINDOW FILMS</p><div class="em26-heading"><h2>Choose Your Film</h2><a href="#compare">Compare Films →</a></div>
-<nav class="em26-tint-nav" aria-label="Window tint sections"><a href="#film-selector">Film details</a><a href="#windshield-tint">Windshield tint</a><a href="#tint-installation">Installation &amp; care</a><a href="#tint-guides">Guides &amp; FAQs</a></nav>
+<nav class="em26-tint-nav" aria-label="Window tint sections"><a href="#tint-simulator">Tint simulator</a><a href="#film-selector">Film details</a><a href="#windshield-tint">Windshield tint</a><a href="#tint-installation">Installation &amp; care</a><a href="#tint-guides">Guides &amp; FAQs</a></nav>
 <div class="em26-films">
 <article><h3>Carbon</h3><p class="em26-price">Starting at <b>$160</b></p><p>Classic style and privacy at an excellent value.</p><div class="em26-meter"><span>Carbon window film</span></div><a class="em26-film-request" href="#book" data-request-film="HITEK Carbon">Request Carbon →</a></article>
 <article class="em26-featured"><div class="em26-popular">MOST POPULAR</div><h3>Ceramic IR</h3><p class="em26-price">Starting at <b>$300</b></p><p>Superior heat rejection, clarity and long-term performance.</p><div class="em26-meter"><span>75% IR rejection*</span><i style="width:75%"></i></div><a class="em26-film-request" href="#book" data-request-film="HITEK Ceramic IR">Request Ceramic IR →</a></article>
@@ -491,4 +509,5 @@ form.addEventListener('submit',async e=>{e.preventDefault();statusEl.textContent
   if (location.hash === '#compare') comparison.open = true;
 })();
 </script>
+<script src="em-tint-simulator.js?v=20261202-1" defer></script>
 </body></html>
