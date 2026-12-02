@@ -1,0 +1,60 @@
+/* EM Tinting — "Try it on your car" photo preview */
+#photo-preview{--pp-red:#e21a22;--pp-line:rgba(255,255,255,.09);--pp-mute:#9a9ca3;background:#050506;color:#f4f4f5;padding:clamp(48px,7vw,96px) max(4vw,16px);border-top:1px solid rgba(226,26,34,.18);font-family:Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+#photo-preview *{box-sizing:border-box}
+#photo-preview [hidden]{display:none!important}
+#photo-preview .pp-inner{max-width:1100px;margin:0 auto}
+#photo-preview .pp-head{display:grid;grid-template-columns:1.1fr .9fr;gap:18px 50px;align-items:end;margin-bottom:26px}
+#photo-preview .pp-eyebrow{margin:0 0 14px;display:flex;align-items:center;gap:10px;font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#ff4a50}
+#photo-preview .pp-eyebrow:before{content:"";width:28px;height:2px;background:var(--pp-red)}
+#photo-preview h2{margin:0;font-size:clamp(32px,4.6vw,58px);line-height:1;letter-spacing:-.04em;font-weight:820;color:#fff}
+#photo-preview h2 em{font-style:normal;color:var(--pp-red)}
+#photo-preview .pp-sub{margin:0;color:var(--pp-mute);font-size:16px;line-height:1.55;justify-self:end;max-width:460px}
+#photo-preview .pp-stage{position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(90% 80% at 50% 40%,#141417,#070708);box-shadow:0 0 0 1px var(--pp-line),0 30px 80px -40px rgba(226,26,34,.3);min-height:300px;display:grid;place-items:center}
+#photo-preview .pp-canvas{display:none;width:100%;height:auto;touch-action:manipulation;cursor:crosshair}
+#photo-preview.has-photo .pp-canvas{display:block}
+#photo-preview.has-photo .pp-stage{min-height:0}
+#photo-preview .pp-empty{display:grid;gap:12px;justify-items:center;padding:40px 20px;text-align:center}
+#photo-preview .pp-empty small{color:#6a6c72;font-size:12px}
+#photo-preview button{appearance:none;font:inherit;color:#e6e6e9;background:#0d0d10;border:1px solid var(--pp-line);border-radius:12px;cursor:pointer;min-height:44px;padding:0 16px;font-size:14px;font-weight:650;transition:border-color .2s,background .2s;touch-action:manipulation}
+#photo-preview button:hover:not(:disabled){border-color:rgba(255,255,255,.25)}
+#photo-preview button:disabled{opacity:.4;cursor:not-allowed}
+#photo-preview button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#photo-preview .pp-upload,#photo-preview .pp-book{background:var(--pp-red);border-color:var(--pp-red);color:#fff;border-radius:4px;min-height:52px;padding:0 26px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 12px 30px -10px rgba(226,26,34,.65)}
+#photo-preview .pp-upload:hover,#photo-preview .pp-book:hover:not(:disabled){background:#c5121a;border-color:#c5121a}
+#photo-preview .pp-sample{background:transparent}
+#photo-preview .pp-tools{margin-top:16px}
+#photo-preview .pp-hint{margin:0 0 12px;color:#c9cacf;font-size:14px;line-height:1.5;min-height:1.5em}
+#photo-preview .pp-row{display:flex;flex-wrap:wrap;gap:8px}
+#photo-preview .pp-add-window.is-active,#photo-preview .pp-add-panel.is-active,#photo-preview [aria-pressed=true]{border-color:var(--pp-red);background:rgba(226,26,34,.14);color:#fff}
+#photo-preview .pp-done{border-color:var(--pp-red);color:#fff}
+#photo-preview .pp-shapes{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#photo-preview .pp-shapes:empty{display:none}
+#photo-preview .pp-shapes button{border-radius:999px;min-height:36px;font-size:12px}
+#photo-preview .pp-options{padding:14px;border:1px solid var(--pp-line);border-radius:14px;background:#09090b;margin-bottom:12px}
+#photo-preview .pp-label{display:block;margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#77797f}
+#photo-preview .pp-label~.pp-label{margin-top:14px}
+#photo-preview .pp-shades{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#photo-preview .pp-colors{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#photo-preview .pp-colors button{display:grid;justify-items:center;gap:5px;padding:8px 2px;min-height:0}
+#photo-preview .pp-colors span{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+#photo-preview .pp-colors small{font-size:10px;font-weight:500;color:var(--pp-mute);line-height:1.2;text-align:center}
+#photo-preview .pp-finishes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#photo-preview .pp-del{margin-top:12px;background:transparent;font-size:12px;min-height:36px}
+#photo-preview .pp-actions{margin-top:4px}
+#photo-preview .pp-book{margin-left:auto}
+#photo-preview .pp-note{margin:14px 0 0;color:#6a6c72;font-size:12px;line-height:1.5}
+@media (max-width:820px){
+  #photo-preview .pp-head{grid-template-columns:1fr}
+  #photo-preview .pp-sub{justify-self:start}
+}
+@media (max-width:640px){
+  #photo-preview{padding-left:16px;padding-right:16px}
+  #photo-preview .pp-stage{border-radius:14px}
+  #photo-preview .pp-shades{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #photo-preview .pp-colors{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #photo-preview .pp-row>button{flex:1 1 calc(50% - 8px)}
+  #photo-preview .pp-book{margin-left:0;flex-basis:100%!important}
+}
+#photo-preview .pp-stage.is-zoomed{display:block;overflow:auto;-webkit-overflow-scrolling:touch;max-height:70vh}
+#photo-preview .pp-stage.is-zoomed .pp-canvas{width:250%;max-width:none}
+@media (min-width:900px){#photo-preview .pp-stage.is-zoomed .pp-canvas{width:180%}}

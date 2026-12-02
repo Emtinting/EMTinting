@@ -36,16 +36,32 @@
     "partialCutFromFrontM": 0.95
   },
   "tintZones": {
-    "front": [
-      "/_door(fl|fr)$/"
-    ],
-    "rear": [
-      "/_door(rl|rr)$/",
-      "/_window_[lr]m$/",
-      "/_tailgate$/"
-    ],
     "windshield": [
       "/_windscreen$/"
+    ],
+    "driverFront": [
+      "/_doorfl$/"
+    ],
+    "passengerFront": [
+      "/_doorfr$/"
+    ],
+    "driverRear": [
+      "/_doorrl$/"
+    ],
+    "passengerRear": [
+      "/_doorrr$/"
+    ],
+    "driverQuarter": [
+      "/_window_lm$/"
+    ],
+    "passengerQuarter": [
+      "/_window_rm$/"
+    ],
+    "backGlass": [
+      "/_tailgate$/"
+    ],
+    "sunroof": [
+      "/_misc_a$/"
     ]
   },
   "credit": {
