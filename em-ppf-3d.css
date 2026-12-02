@@ -58,6 +58,16 @@
 #ppf-3d .ppf3d-finishes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #ppf-3d .ppf3d-finishes button{min-height:52px;font-size:14px;font-weight:650}
 #ppf-3d .ppf3d-finishes button:disabled{opacity:.4;cursor:not-allowed}
+#ppf-3d .ppf3d-tint-pane{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px 28px;align-items:start}
+#ppf-3d .ppf3d-zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#ppf-3d .ppf3d-shades{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#ppf-3d .ppf3d-zones button,#ppf-3d .ppf3d-shades button{appearance:none;font:inherit;color:#e6e6e9;background:#0d0d10;border:1px solid var(--p3-line);border-radius:12px;cursor:pointer;min-height:52px;padding:8px 6px;transition:border-color .25s,background .25s;touch-action:manipulation}
+#ppf-3d .ppf3d-zones button{font-size:13px;font-weight:650}
+#ppf-3d .ppf3d-zones button[aria-pressed=true],#ppf-3d .ppf3d-shades button.is-active{border-color:var(--p3-red);background:linear-gradient(180deg,rgba(226,26,34,.16),rgba(226,26,34,.03))}
+#ppf-3d .ppf3d-shades button{display:grid;gap:2px;justify-items:center}
+#ppf-3d .ppf3d-shades b{font-size:16px}
+#ppf-3d .ppf3d-shades small{font-size:11px;color:var(--p3-mute)}
+#ppf-3d .ppf3d-tint-note{margin:12px 0 0;color:#6a6c72;font-size:12px;line-height:1.5}
 #ppf-3d button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #ppf-3d .ppf3d-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px 24px;margin-top:22px;padding-top:20px;border-top:1px solid var(--p3-line)}
 #ppf-3d .ppf3d-note{margin:0;max-width:720px;color:#6a6c72;font-size:12px;line-height:1.5}
@@ -72,6 +82,7 @@
   #ppf-3d .ppf3d-sub{justify-self:start}
   #ppf-3d .ppf3d-packages{grid-template-columns:repeat(2,minmax(0,1fr))}
   #ppf-3d .ppf3d-color-pane{grid-template-columns:1fr}
+  #ppf-3d .ppf3d-tint-pane{grid-template-columns:1fr}
 }
 @media (max-width:640px){
   #ppf-3d{padding-left:16px;padding-right:16px}
@@ -86,6 +97,9 @@
   #ppf-3d .ppf3d-packages button{min-height:0;padding:14px}
   #ppf-3d .ppf3d-packages small{font-size:12px}
   #ppf-3d .ppf3d-colors{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #ppf-3d .ppf3d-shades{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #ppf-3d .ppf3d-zones button{font-size:12px}
+  #ppf-3d .ppf3d-mode button{font-size:12px;padding:12px 4px}
   #ppf-3d .ppf3d-foot{flex-direction:column;align-items:stretch}
   #ppf-3d .ppf3d-quote{width:100%}
 }

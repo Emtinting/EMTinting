@@ -462,6 +462,67 @@ ${CLASSIFY}`;
   });
   if (!keepSource) paints.forEach(m => m.color.copy(factory.color));
 
+  // ---- window tint: a dark film layer over the original glass of each zone (front / rear / windshield).
+  // Applying rolls the film down the glass; changing shade fades; removing fades out.
+  const TINT_ZONES = ['front', 'rear', 'windshield'];
+  const tintCfg = config.tintZones || {};
+  const tint = {};
+  TINT_ZONES.forEach(z => {
+    const meshes = [];
+    car.traverse(o => {
+      if (!o.isMesh || !tintCfg[z]) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      if (!mats.some(m => anyMatch(matName(m), glassMats))) return;   // glass only (door nodes also hold paint)
+      const names = [o.name, o.parent && o.parent.name].filter(Boolean);
+      if (names.some(n => anyMatch(n, tintCfg[z]))) meshes.push(o);
+    });
+    if (!meshes.length) return;
+    const box = new THREE.Box3();
+    meshes.forEach(m => box.expandByObject(m));
+    const tu = { uTop: { value: box.max.y + 0.01 }, uBot: { value: box.min.y - 0.01 }, uRoll: { value: 0 } };
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: 0x07090c, roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03,
+      envMapIntensity: 1.5, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    });
+    mat.customProgramCacheKey = () => 'em-tint';
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, tu);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vTY;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  vTY = (modelMatrix * vec4(transformed, 1.0)).y;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vTY; uniform float uTop, uBot, uRoll;')
+        .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+  float tt = (uTop - vTY) / max(1e-4, uTop - uBot);          // 0 at the top of the glass, 1 at the bottom
+  gl_FragColor.a *= 1.0 - smoothstep(uRoll * 1.08 - 0.08, uRoll * 1.08, tt);`);
+    };
+    meshes.forEach(m => {
+      const ov = new THREE.Mesh(m.geometry, mat);
+      ov.renderOrder = 3; ov.raycast = () => {};
+      m.add(ov);
+    });
+    tint[z] = { mat, tu, op: { from: 0, to: 0 }, roll: { from: 0, to: 0 }, t0: 0, dur: 1 };
+  });
+  // visible light transmission (5..70 %) -> how much of the view through the glass the film blocks
+  const tintOpacity = vlt => (vlt == null ? 0 : Math.min(0.96, Math.max(0.2, 1 - (vlt / 100) * 0.95)));
+  function setTint(zones, { fly = false } = {}) {
+    const now = performance.now();
+    TINT_ZONES.forEach(z => {
+      const t = tint[z]; if (!t) return;
+      const vlt = zones[z] == null ? null : +zones[z];
+      const curOp = t.op.from + (t.op.to - t.op.from) * ease(Math.min(1, (now - t.t0) / t.dur));
+      const curRoll = t.roll.from + (t.roll.to - t.roll.from) * ease(Math.min(1, (now - t.t0) / t.dur));
+      const op = tintOpacity(vlt);
+      if (op === t.op.to) return;
+      if (vlt == null) { t.op = { from: curOp, to: 0 }; t.roll = { from: curRoll, to: curRoll }; t.dur = reduceMotion ? 1 : 700; }
+      else if (curOp < 0.01) { t.op = { from: op, to: op }; t.roll = { from: 0, to: 1 }; t.dur = reduceMotion ? 1 : 1400; }
+      else { t.op = { from: curOp, to: op }; t.roll = { from: 1, to: 1 }; t.dur = reduceMotion ? 1 : 800; }
+      t.t0 = now;
+    });
+    if (fly) flyTo(zones.windshield != null && zones.front == null && zones.rear == null ? { az: 14, polar: 72 } : { az: 62, polar: 76 });
+  }
+
   // ---- floor, shadow, lights
   const floorR = L * 2.2;
   const floor = new THREE.Mesh(new THREE.CircleGeometry(floorR, 96), new THREE.MeshStandardMaterial({
@@ -625,6 +686,12 @@ ${CLASSIFY}`;
       cu.uCEdge.value[i] = a.from + (a.to - a.from) * ease(k);
       cu.uCWet.value[i] = wetness(a, now);
     });
+    for (const z in tint) {
+      const t = tint[z], k = ease(Math.min(1, (now - t.t0) / t.dur));
+      t.mat.opacity = t.op.from + (t.op.to - t.op.from) * k;
+      t.tu.uRoll.value = t.roll.from + (t.roll.to - t.roll.from) * k;
+      t.mat.visible = t.mat.opacity > 0.005;
+    }
     filmOpacity += (filmOpacityTarget - filmOpacity) * 0.12;
     uniforms.uOpacity.value = filmOpacity;
     films.forEach(f => (f.visible = filmOpacity > 0.01));
@@ -641,7 +708,7 @@ ${CLASSIFY}`;
   const api = {
     THREE, scene, camera, controls, renderer, uniforms, panelAnim,
     layout: { L, H, W2, uFA, uRA, wheelR, wsU, beltV, mirror: mir, glassCount: glass.length, bodyCount: body.length },
-    setPackage, setColorFilm, flyTo,
+    setPackage, setColorFilm, flyTo, setTint, tintZones: Object.keys(tint),
     setFilmVisible(on) { filmOpacityTarget = on ? 1 : 0; },
     setAutoRotate(on) { autoRotate = on && !reduceMotion; controls.autoRotate = autoRotate && !camTween && !interacting; },
     resetView() { flyTo({ az: 35, polar: 68 }); },

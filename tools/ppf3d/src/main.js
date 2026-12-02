@@ -29,6 +29,9 @@ async function boot() {
   const rotBtn = root.querySelector('.ppf3d-rotate');
   const resetBtn = root.querySelector('.ppf3d-reset');
   const quoteBtn = root.querySelector('.ppf3d-quote');
+  const zoneWrap = root.querySelector('.ppf3d-zones');
+  const shadeWrap = root.querySelector('.ppf3d-shades');
+  const SHADES = [5, 15, 20, 35, 50, 70];
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const configUrl = root.dataset.config;
@@ -57,7 +60,7 @@ async function boot() {
     (root.querySelector('.ppf3d-foot') || stage).after(p);
   }
 
-  const state = { mode: 'coverage', pkg: 'full', color: 'racing', finish: 'gloss' };
+  const state = { mode: 'coverage', pkg: 'full', color: 'racing', finish: 'gloss', shade: 20, zones: { front: true, rear: true, windshield: false } };
   let cfg;
   try {
     cfg = await createConfigurator({
@@ -79,15 +82,27 @@ async function boot() {
     `<button type="button" role="radio" data-pkg="${id}"><span class="ppf3d-num">0${i + 1}</span><b>${p.name}</b><small>${p.blurb}</small></button>`).join('');
   colorWrap.innerHTML = COLORS.map(c =>
     `<button type="button" role="radio" data-color="${c.id}" title="${c.name}" aria-label="${c.name}"><span style="--c:${c.hex || 'conic-gradient(#b5121b,#2c2d30,#b5121b)'}"${c.hex ? '' : ' class="is-factory"'}></span><small>${c.name}</small></button>`).join('');
+  if (shadeWrap) shadeWrap.innerHTML = SHADES.map(v => `<button type="button" role="radio" data-shade="${v}"><b>${v}%</b><small>${v <= 5 ? 'Limo' : v <= 20 ? 'Dark' : v <= 35 ? 'Medium' : 'Light'}</small></button>`).join('');
+  // tint tab only when the model has tintable glass zones
+  const tintTab = root.querySelector('.ppf3d-mode button[data-mode=tint]');
+  if (tintTab && !(cfg.tintZones || []).length) tintTab.hidden = true;
+  if (zoneWrap) zoneWrap.querySelectorAll('button[data-zone]').forEach(b => { if (!(cfg.tintZones || []).includes(b.dataset.zone)) b.hidden = true; });
   finishWrap.innerHTML = Object.keys(FINISHES).map(f => `<button type="button" role="radio" data-finish="${f}">${f[0].toUpperCase() + f.slice(1)}</button>`).join('');
 
   function render() {
     modeBtns.forEach(b => { const on = b.dataset.mode === state.mode; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', String(on)); });
-    panes.forEach(p => (p.hidden = p.dataset.pane !== 'coverage' && p.dataset.pane !== state.mode));
+    panes.forEach(p => (p.hidden = p.dataset.pane === 'coverage' ? state.mode === 'tint' : p.dataset.pane !== state.mode));
+    if (shadeWrap) shadeWrap.querySelectorAll('button').forEach(b => { const on = +b.dataset.shade === state.shade; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+    if (zoneWrap) zoneWrap.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(!!state.zones[b.dataset.zone])));
     pkgWrap.querySelectorAll('button').forEach(b => { const on = b.dataset.pkg === state.pkg; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
     colorWrap.querySelectorAll('button').forEach(b => { const on = b.dataset.color === state.color; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
     finishWrap.querySelectorAll('button').forEach(b => { const on = b.dataset.finish === state.finish; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; b.disabled = state.color === 'factory'; });
-    if (state.mode === 'coverage') {
+    if (state.mode === 'tint') {
+      const zs = tintZoneNames();
+      hudName.textContent = zs.length ? `${state.shade}% window tint` : 'No tint';
+      hudSub.textContent = zs.length ? zs.join(' · ') : 'Choose windows to tint';
+      quoteBtn.textContent = 'Quote window tint';
+    } else if (state.mode === 'coverage') {
       hudName.textContent = PACKAGES[state.pkg].name;
       hudSub.textContent = 'HiTEK clear PPF · coverage shown in blue';
       quoteBtn.textContent = `Quote ${PACKAGES[state.pkg].name}`;
@@ -99,8 +114,15 @@ async function boot() {
     }
   }
 
+  const ZONE_LABEL = { front: 'Front doors', rear: 'Rear & back glass', windshield: 'Windshield' };
+  const tintZoneNames = () => Object.keys(ZONE_LABEL).filter(z => state.zones[z] && (cfg.tintZones || []).includes(z)).map(z => ZONE_LABEL[z]);
+  const tintSpec = () => Object.fromEntries(Object.keys(ZONE_LABEL).map(z => [z, state.zones[z] ? state.shade : null]));
   function applyMode() {
-    if (state.mode === 'coverage') {
+    if (cfg.setTint) cfg.setTint(state.mode === 'tint' ? tintSpec() : {}, { fly: state.mode === 'tint' });
+    if (state.mode === 'tint') {
+      cfg.setFilmVisible(false);
+      cfg.setColorFilm(null, null, state.pkg);
+    } else if (state.mode === 'coverage') {
       cfg.setColorFilm(null, null, state.pkg);
       cfg.setFilmVisible(true);
       cfg.setPackage(state.pkg);
@@ -140,7 +162,21 @@ async function boot() {
     cfg.setColorFilm(colorHex(), state.finish, state.pkg);
     render();
   });
-  [pkgWrap, colorWrap, finishWrap].forEach(g => g.addEventListener('keydown', e => {
+  if (zoneWrap) zoneWrap.addEventListener('click', e => {
+    const b = e.target.closest('button[data-zone]');
+    if (!b) return;
+    state.zones[b.dataset.zone] = !state.zones[b.dataset.zone];
+    cfg.setTint(tintSpec(), { fly: true });
+    render();
+  });
+  if (shadeWrap) shadeWrap.addEventListener('click', e => {
+    const b = e.target.closest('button[data-shade]');
+    if (!b) return;
+    state.shade = +b.dataset.shade;
+    cfg.setTint(tintSpec());
+    render();
+  });
+  [pkgWrap, colorWrap, finishWrap, shadeWrap].filter(Boolean).forEach(g => g.addEventListener('keydown', e => {
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
     const btns = [...g.querySelectorAll('button:not([disabled])')];
     const i = btns.indexOf(document.activeElement);
@@ -157,6 +193,7 @@ async function boot() {
   resetBtn.addEventListener('click', () => cfg.resetView());
 
   quoteBtn.addEventListener('click', () => {
+    if (state.mode === 'tint') return quoteTint();
     const label = state.mode === 'coverage'
       ? `PPF package: ${PACKAGES[state.pkg].name} (HiTEK)`
       : `Color PPF: ${(COLORS.find(c => c.id === state.color) || {}).name}, ${state.finish} finish, ${PACKAGES[state.pkg].name} (HiTEK)`;
@@ -170,6 +207,29 @@ async function boot() {
     if (plainNotes && !notes && !plainNotes.value.trim()) plainNotes.value = label;
     document.getElementById('book')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
   });
+
+  // Same hand-off as the window tint simulator: fill the booking wizard's shade fields.
+  function quoteTint() {
+    const set = (id, val) => {
+      const el = document.getElementById(id);
+      if (!el || ![...el.options].some(o => o.value === val)) return false;
+      el.value = val;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    };
+    const fmt = on => (on ? `${state.shade}%` : 'None');
+    if (set('ewFront', fmt(state.zones.front))) {
+      set('ewRear', fmt(state.zones.rear));
+      set('ewBack', fmt(state.zones.rear));
+      set('ewWind', state.zones.windshield ? `${state.shade}%` : 'Not requested');
+    } else {
+      const sel = document.getElementById('preferredShade');
+      if (sel) { sel.value = `${state.shade}%`; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      const form = document.getElementById('bookingForm');
+      if (form && form.elements.windshield) form.elements.windshield.checked = !!state.zones.windshield;
+    }
+    document.getElementById('book')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }
 
   render();
   cfg.setPackage(state.pkg, { fly: false });
