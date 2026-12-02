@@ -43,6 +43,19 @@ async function boot() {
   }
   root.hidden = false;
   root.querySelector('.ppf3d-vehicle').textContent = config.name || '';
+  if (config.credit && config.credit.text) {
+    // license attribution for the 3D model (e.g. CC BY 4.0)
+    const p = document.createElement('p');
+    p.className = 'ppf3d-credit';
+    p.append(config.credit.text + ' ');
+    [['Source', config.credit.url], ['License', config.credit.license]].forEach(([label, href]) => {
+      if (!/^https:\/\//.test(href || '')) return;
+      const a = document.createElement('a');
+      a.href = href; a.textContent = label; a.target = '_blank'; a.rel = 'noopener license';
+      p.append(a, ' ');
+    });
+    (root.querySelector('.ppf3d-foot') || stage).after(p);
+  }
 
   const state = { mode: 'coverage', pkg: 'full', color: 'racing', finish: 'gloss' };
   let cfg;

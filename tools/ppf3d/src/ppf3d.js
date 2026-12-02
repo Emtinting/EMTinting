@@ -385,10 +385,20 @@ uniform vec3 uFilmColor; uniform vec4 uFilm; uniform vec3 uPrevColor; uniform ve
 float gFilm; float gPrev; float gLead; float gWet; float gLip;
 ${CLASSIFY}`;
   const factory = { color: null };
+  const keepSource = !!config.keepSourcePaint;
   const paints = [];
   const makePaint = (src, meshPanel) => {
     const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, ...FINISHES.gloss, envMapIntensity: 1.25, vertexColors: !!src.vertexColors });
     ['map', 'normalMap', 'aoMap', 'roughnessMap'].forEach(k => { if (src[k]) m[k] = src[k]; });
+    if (keepSource) {
+      // keep the model's own paint per part (e.g. two-tone body with gloss-black accents)
+      m.color.copy(src.color || m.color);
+      ['roughness', 'metalness'].forEach(k => { if (typeof src[k] === 'number') m[k] = src[k]; });
+      ['metalnessMap', 'clearcoatNormalMap', 'clearcoatMap', 'clearcoatRoughnessMap'].forEach(k => { if (src[k]) m[k] = src[k]; });
+      if (src.normalScale) m.normalScale.copy(src.normalScale);
+      m.clearcoat = Math.max(0.001, src.clearcoat || 0);       // keeps the clearcoat path compiled for film finishes
+      if (typeof src.clearcoatRoughness === 'number') m.clearcoatRoughness = src.clearcoatRoughness;
+    }
     m.customProgramCacheKey = () => 'em-ppf-paint';
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, uniforms, cu);
@@ -449,7 +459,7 @@ ${CLASSIFY}`;
     mesh.add(film);
     films.push(film);
   });
-  paints.forEach(m => m.color.copy(factory.color));
+  if (!keepSource) paints.forEach(m => m.color.copy(factory.color));
 
   // ---- floor, shadow, lights
   const floorR = L * 2.2;
