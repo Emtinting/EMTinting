@@ -69,19 +69,17 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-const FILM_FS = /* glsl */`
+const CLASSIFY = /* glsl */`
 uniform vec3 uMin; uniform vec3 uMax;       // car bounds (x = length axis, front = +x)
 uniform float uFA, uRA, uRU, uRV, uWheelV;  // axle positions, wheel radius (u and v units)
 uniform float uWS, uBelt, uCut, uDoorF, uDoorR, uRock, uHoodW;
 uniform vec4 uMirror; uniform float uMirrorW;
 uniform float uMeshPanel;
-uniform float uEdge[13];
 uniform float uTime;
-uniform float uOpacity;
-varying vec3 vW;
-varying vec3 vN;
 
 float classify(float u, float v, float aw, vec3 n){
+  // Mirror caps are often modelled inside the door meshes: carve them out geometrically first.
+  if (u > uMirror.x && u < uMirror.y && v > uMirror.z && v < uMirror.w && aw > uMirrorW) return 5.0;
   if (uMeshPanel >= 0.0) {
     float id = uMeshPanel;
     if (id == 1.0) return u > uCut ? 1.0 : 2.0;   // hood: split for partial front
@@ -89,7 +87,6 @@ float classify(float u, float v, float aw, vec3 n){
     return id;
   }
   bool top = n.y > 0.5;
-  if (u > uMirror.x && u < uMirror.y && v > uMirror.z && v < uMirror.w && aw > uMirrorW) return 5.0;
   float hoodV = uWheelV + uRV * 1.15;
   if (u > uFA + uRU * 1.05 && !(top && v > hoodV)) return 0.0;
   if (u < uRA - uRU * 1.05 && !(top && v > hoodV)) return 10.0;
@@ -107,7 +104,22 @@ float classify(float u, float v, float aw, vec3 n){
   }
   return 12.0;
 }
+// Film reveal: 0..1 coverage for a panel whose wipe edge is e (s runs nose -> tail),
+// with a slightly irregular squeegee edge.
+float revealAt(float s, float e, vec3 w){
+  float wob = (sin(w.y * 23.0 + w.z * 7.0) * 0.5 + sin(w.z * 31.0 - w.y * 11.0) * 0.5) * 0.006;
+  return 1.0 - smoothstep(e - 0.016, e, s + wob);
+}
+float leadingAt(float s, float e){
+  return exp(-pow((s - e) / 0.009, 2.0)) * step(0.004, e) * step(e, 1.02);
+}`;
 
+const FILM_FS = /* glsl */`
+uniform float uEdge[13];
+uniform float uOpacity;
+varying vec3 vW;
+varying vec3 vN;
+${CLASSIFY}
 void main(){
   vec3 n = normalize(vN);
   float u = (vW.x - uMin.x) / (uMax.x - uMin.x);
@@ -116,13 +128,13 @@ void main(){
   float id = classify(u, v, aw, n);
   float e = uEdge[int(id + 0.5)];
   float s = 1.0 - u;                           // film is laid from the nose rearward
-  float cov = 1.0 - smoothstep(e - 0.018, e, s);
+  float cov = revealAt(s, e, vW);
   if (cov < 0.002) discard;
 
   vec3 V = normalize(cameraPosition - vW);
   float ndv = abs(dot(V, n));
   float fres = pow(1.0 - ndv, 2.2);
-  float leading = exp(-pow((s - e) / 0.009, 2.0)) * step(0.004, e) * step(e, 1.02);
+  float leading = leadingAt(s, e);
   float sheen = 0.5 + 0.5 * sin((vW.x * 1.7 + vW.y * 2.3 - uTime * 0.9) * 2.4);
 
   vec3 blue = vec3(0.0, 0.48, 1.0);
@@ -218,16 +230,39 @@ export async function createConfigurator(opts) {
   const wheelRe = config.wheels || { fl: '/wheel.*fl|fl.*wheel|front.?left/i', fr: '/wheel.*fr|fr.*wheel|front.?right/i', rl: '/wheel.*rl|rl.*wheel|rear.?left/i', rr: '/wheel.*rr|rr.*wheel|rear.?right/i' };
   const findNode = pat => {
     let hit = null;
-    car.traverse(o => { if (!hit && o.name && anyMatch(o.name, [pat])) hit = o; });
+    if (pat) car.traverse(o => { if (!hit && o.name && anyMatch(o.name, [pat])) hit = o; });
     return hit;
   };
-  const wheels = {};
-  for (const k of ['fl', 'fr', 'rl', 'rr']) {
-    wheels[k] = findNode(wheelRe[k]);
-    if (!wheels[k]) throw new Error('Wheel node not found: ' + k);
-  }
   const centerOf = o => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
   car.updateMatrixWorld(true);
+  const wheels = {};
+  if (wheelRe.all) {
+    // Wheels without corner names: take the four matching nodes and sort them by position.
+    // The front axle is the one nearer the configured front-bumper mesh.
+    const all = [];
+    car.traverse(o => { if (o.name && anyMatch(o.name, [wheelRe.all])) all.push(o); });
+    if (all.length !== 4) throw new Error('Expected 4 wheel nodes, found ' + all.length);
+    const front = findNode(config.front);
+    if (!front) throw new Error('Front reference mesh not found');
+    const fc = centerOf(front);
+    const cs = all.map(o => ({ o, c: centerOf(o) }));
+    const mid = cs.reduce((a, w) => a.add(w.c), new THREE.Vector3()).multiplyScalar(0.25);
+    // the wheelbase axis is the longer horizontal spread
+    const spanX = Math.max(...cs.map(w => w.c.x)) - Math.min(...cs.map(w => w.c.x));
+    const spanZ = Math.max(...cs.map(w => w.c.z)) - Math.min(...cs.map(w => w.c.z));
+    const ax = spanX > spanZ ? 'x' : 'z', side = ax === 'x' ? 'z' : 'x';
+    const fsign = Math.sign(fc[ax] - mid[ax]);
+    cs.sort((a, b) => fsign * (b.c[ax] - a.c[ax]));            // front pair first
+    const [f1, f2, r1, r2] = cs;
+    const pick = (a, b) => (a.c[side] > b.c[side] ? [a, b] : [b, a]);
+    [wheels.fl, wheels.fr] = pick(f1, f2).map(w => w.o);
+    [wheels.rl, wheels.rr] = pick(r1, r2).map(w => w.o);
+  } else {
+    for (const k of ['fl', 'fr', 'rl', 'rr']) {
+      wheels[k] = findNode(wheelRe[k]);
+      if (!wheels[k]) throw new Error('Wheel node not found: ' + k);
+    }
+  }
   let wc = Object.fromEntries(Object.entries(wheels).map(([k, o]) => [k, centerOf(o)]));
   const fwd = wc.fl.clone().add(wc.fr).sub(wc.rl).sub(wc.rr);
   car.rotation.y = Math.atan2(fwd.z, fwd.x); // rotate so forward points to +X
@@ -312,18 +347,71 @@ export async function createConfigurator(opts) {
   };
 
   // ---- paint + film layers
-  const paint = new THREE.MeshPhysicalMaterial({ color: 0xffffff, ...FINISHES.gloss, envMapIntensity: 1.25 });
-  const factory = { color: null, finish: 'gloss' };
+  // Colour PPF is revealed inside the paint shader: per pixel the panel is classified, and the
+  // film colour/finish replaces the factory paint behind an animated wipe edge. The previous film
+  // stays underneath so a new colour is laid over the old one, as in a real install.
+  const cu = {
+    uCEdge: { value: new Array(PANELS.length).fill(0) },
+    uPEdge: { value: new Array(PANELS.length).fill(0) },
+    uFilmColor: { value: new THREE.Color(1, 1, 1) },
+    uFilm: { value: new THREE.Vector4(0.18, 0, 1, 0.03) },      // roughness, metalness, clearcoat, clearcoatRoughness
+    uPrevColor: { value: new THREE.Color(1, 1, 1) },
+    uPrev: { value: new THREE.Vector4(0.18, 0, 1, 0.03) },
+  };
+  const PAINT_HEAD = `
+varying vec3 vPW; varying vec3 vPN;
+uniform float uCEdge[13]; uniform float uPEdge[13];
+uniform vec3 uFilmColor; uniform vec4 uFilm; uniform vec3 uPrevColor; uniform vec4 uPrev;
+float gFilm; float gPrev; float gLead;
+${CLASSIFY}`;
+  const factory = { color: null };
+  const paints = [];
+  const makePaint = (src, meshPanel) => {
+    const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, ...FINISHES.gloss, envMapIntensity: 1.25, vertexColors: !!src.vertexColors });
+    ['map', 'normalMap', 'aoMap', 'roughnessMap'].forEach(k => { if (src[k]) m[k] = src[k]; });
+    m.customProgramCacheKey = () => 'em-ppf-paint';
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, uniforms, cu);
+      sh.uniforms.uMeshPanel = { value: meshPanel };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vPW; varying vec3 vPN;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  vPW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vPN = normalize(mat3(modelMatrix) * objectNormal);');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\n' + PAINT_HEAD)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    vec3 nn = normalize(vPN);
+    float u = (vPW.x - uMin.x) / (uMax.x - uMin.x);
+    float v = vPW.y / uMax.y;
+    float aw = abs(vPW.z) / uMax.z;
+    int id = int(classify(u, v, aw, nn) + 0.5);
+    float s = 1.0 - u;
+    gPrev = step(0.5, uPEdge[id]);
+    gFilm = revealAt(s, uCEdge[id], vPW);
+    gLead = leadingAt(s, uCEdge[id]);
+    diffuseColor.rgb = mix(mix(diffuseColor.rgb, uPrevColor, gPrev), uFilmColor, gFilm);
+  }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(mix(roughnessFactor, uPrev.x, gPrev), uFilm.x, gFilm);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = mix(mix(metalnessFactor, uPrev.y, gPrev), uFilm.y, gFilm);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += (uFilmColor * 0.6 + vec3(0.55, 0.65, 0.75)) * gLead * 0.9;')
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+  #ifdef USE_CLEARCOAT
+    material.clearcoat = mix(mix(material.clearcoat, uPrev.z, gPrev), uFilm.z, gFilm);
+    material.clearcoatRoughness = clamp(mix(mix(material.clearcoatRoughness, uPrev.w, gPrev), uFilm.w, gFilm), 0.0, 1.0);
+  #endif`);
+    };
+    paints.push(m);
+    return m;
+  };
   const panelMap = config.panels || {};
   const films = [];
   body.forEach(mesh => {
     const src = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
     if (!factory.color) factory.color = (src.color || new THREE.Color(0xb00000)).clone();
-    ['map', 'normalMap', 'aoMap', 'roughnessMap'].forEach(k => { if (src[k] && !paint[k]) paint[k] = src[k]; });
-    mesh.material = paint;
     if (!mesh.geometry.attributes.normal) mesh.geometry.computeVertexNormals();
     let meshPanel = -1;
     for (const [panel, names] of Object.entries(panelMap)) if (anyMatch(mesh.name, names)) meshPanel = MESH_PANEL_IDS[panel] ?? -1;
+    mesh.material = makePaint(src, meshPanel);
     const mat = new THREE.ShaderMaterial({
       vertexShader: FILM_VS, fragmentShader: FILM_FS,
       uniforms: { ...uniforms, uMeshPanel: { value: meshPanel } },
@@ -337,7 +425,7 @@ export async function createConfigurator(opts) {
     mesh.add(film);
     films.push(film);
   });
-  paint.color.copy(factory.color);
+  paints.forEach(m => m.color.copy(factory.color));
 
   // ---- floor, shadow, lights
   const floorR = L * 2.2;
@@ -416,8 +504,8 @@ export async function createConfigurator(opts) {
   // ---- animation state
   const panelAnim = PANELS.map(() => ({ from: 0, to: 0, t0: 0, dur: 1 }));
   let camTween = null, autoRotate = !reduceMotion, idleTimer = 0, interacting = false;
-  const colorAnim = { from: paint.color.clone(), to: paint.color.clone(), t0: 0, dur: 1 };
-  const finishAnim = { from: { ...FINISHES.gloss }, to: { ...FINISHES.gloss }, t0: 0, dur: 1 };
+  const colorPanelAnim = PANELS.map(() => ({ from: 0, to: 0, t0: 0, dur: 1 }));
+  const film = { hex: null, finish: null };
   let filmOpacity = 1, filmOpacityTarget = 1;
 
   controls.addEventListener('start', () => { interacting = true; camTween = null; controls.autoRotate = false; clearTimeout(idleTimer); });
@@ -456,15 +544,32 @@ export async function createConfigurator(opts) {
     if (pkg && fly) flyTo(pkg.view);
   }
 
-  function setPaint(color, finish) {
+  // Colour PPF: lay `hex` film with `finish` over the panels of package `pkgId` (hex null = remove).
+  function setColorFilm(hex, finish, pkgId, { fly = false } = {}) {
     const now = performance.now();
-    colorAnim.from.copy(paint.color);
-    colorAnim.to.set(color == null ? factory.color : color);
-    if (color == null) colorAnim.to.copy(factory.color);
-    colorAnim.t0 = now; colorAnim.dur = reduceMotion ? 1 : 900;
-    finishAnim.from = { roughness: paint.roughness, metalness: paint.metalness, clearcoat: paint.clearcoat, clearcoatRoughness: paint.clearcoatRoughness };
-    finishAnim.to = { ...FINISHES[finish || 'gloss'] };
-    finishAnim.t0 = now; finishAnim.dur = reduceMotion ? 1 : 900;
+    const pkg = PACKAGES[pkgId];
+    const restyle = !!hex && !!film.hex && (hex !== film.hex || finish !== film.finish);
+    if (restyle) {
+      // current film becomes the layer underneath the new one
+      cu.uPrevColor.value.copy(cu.uFilmColor.value);
+      cu.uPrev.value.copy(cu.uFilm.value);
+      colorPanelAnim.forEach((a, i) => (cu.uPEdge.value[i] = a.to));
+    }
+    if (hex) {
+      const f = FINISHES[finish] || FINISHES.gloss;
+      cu.uFilmColor.value.set(hex);
+      cu.uFilm.value.set(f.roughness, f.metalness, f.clearcoat, f.clearcoatRoughness);
+    }
+    colorPanelAnim.forEach((a, i) => {
+      const to = hex && pkg && pkg.panels.includes(i) ? 1.04 : 0;
+      if (restyle && to > 0) a.from = 0;                 // sweep the new colour across again
+      else if (a.to === to) return;
+      else a.from = cu.uCEdge.value[i];
+      if (to === 0) cu.uPEdge.value[i] = 0;              // removing: factory paint shows underneath
+      a.to = to; a.t0 = now; a.dur = reduceMotion ? 1 : 2200;
+    });
+    film.hex = hex; film.finish = finish;
+    if (fly && pkg) flyTo(pkg.view);
   }
 
   // ---- loop
@@ -479,10 +584,10 @@ export async function createConfigurator(opts) {
       const k = Math.min(1, (now - a.t0) / a.dur);
       uniforms.uEdge.value[i] = a.from + (a.to - a.from) * ease(k);
     });
-    const kc = Math.min(1, (now - colorAnim.t0) / colorAnim.dur);
-    paint.color.copy(colorAnim.from).lerp(colorAnim.to, ease(kc));
-    const kf = ease(Math.min(1, (now - finishAnim.t0) / finishAnim.dur));
-    for (const k of ['roughness', 'metalness', 'clearcoat', 'clearcoatRoughness']) paint[k] = finishAnim.from[k] + (finishAnim.to[k] - finishAnim.from[k]) * kf;
+    colorPanelAnim.forEach((a, i) => {
+      const k = Math.min(1, (now - a.t0) / a.dur);
+      cu.uCEdge.value[i] = a.from + (a.to - a.from) * ease(k);
+    });
     filmOpacity += (filmOpacityTarget - filmOpacity) * 0.12;
     uniforms.uOpacity.value = filmOpacity;
     films.forEach(f => (f.visible = filmOpacity > 0.01));
@@ -499,7 +604,7 @@ export async function createConfigurator(opts) {
   const api = {
     THREE, scene, camera, controls, renderer, uniforms, panelAnim,
     layout: { L, H, W2, uFA, uRA, wheelR, wsU, beltV, mirror: mir, glassCount: glass.length, bodyCount: body.length },
-    setPackage, setPaint, flyTo,
+    setPackage, setColorFilm, flyTo,
     setFilmVisible(on) { filmOpacityTarget = on ? 1 : 0; },
     setAutoRotate(on) { autoRotate = on && !reduceMotion; controls.autoRotate = autoRotate && !camTween && !interacting; },
     resetView() { flyTo({ az: 35, polar: 68 }); },

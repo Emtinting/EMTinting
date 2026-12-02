@@ -44,7 +44,7 @@ async function boot() {
   root.hidden = false;
   root.querySelector('.ppf3d-vehicle').textContent = config.name || '';
 
-  const state = { mode: 'coverage', pkg: 'full', color: 'factory', finish: 'gloss' };
+  const state = { mode: 'coverage', pkg: 'full', color: 'racing', finish: 'gloss' };
   let cfg;
   try {
     cfg = await createConfigurator({
@@ -69,7 +69,7 @@ async function boot() {
 
   function render() {
     modeBtns.forEach(b => { const on = b.dataset.mode === state.mode; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', String(on)); });
-    panes.forEach(p => (p.hidden = p.dataset.pane !== state.mode));
+    panes.forEach(p => (p.hidden = p.dataset.pane !== 'coverage' && p.dataset.pane !== state.mode));
     pkgWrap.querySelectorAll('button').forEach(b => { const on = b.dataset.pkg === state.pkg; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
     colorWrap.querySelectorAll('button').forEach(b => { const on = b.dataset.color === state.color; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
     finishWrap.querySelectorAll('button').forEach(b => { const on = b.dataset.finish === state.finish; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; b.disabled = state.color === 'factory'; });
@@ -80,20 +80,19 @@ async function boot() {
     } else {
       const c = COLORS.find(x => x.id === state.color);
       hudName.textContent = state.color === 'factory' ? 'Factory paint' : `${c.name}`;
-      hudSub.textContent = state.color === 'factory' ? 'Choose a color film' : `HiTEK color PPF · ${state.finish} finish`;
+      hudSub.textContent = state.color === 'factory' ? 'Choose a color film' : `HiTEK color PPF · ${state.finish} · ${PACKAGES[state.pkg].name}`;
       quoteBtn.textContent = 'Quote color PPF';
     }
   }
 
   function applyMode() {
     if (state.mode === 'coverage') {
-      cfg.setPaint(null, 'gloss');
+      cfg.setColorFilm(null, null, state.pkg);
       cfg.setFilmVisible(true);
       cfg.setPackage(state.pkg);
     } else {
       cfg.setFilmVisible(false);
-      cfg.setPaint(colorHex(), state.finish);
-      cfg.flyTo({ az: 38, polar: 68 });
+      cfg.setColorFilm(colorHex(), state.finish, state.pkg, { fly: true });
     }
   }
   const colorHex = () => (COLORS.find(c => c.id === state.color) || {}).hex || null;
@@ -109,22 +108,22 @@ async function boot() {
     const b = e.target.closest('button[data-pkg]');
     if (!b) return;
     state.pkg = b.dataset.pkg;
-    cfg.setPackage(state.pkg);
+    cfg.setPackage(state.pkg, { fly: state.mode === 'coverage' });
+    if (state.mode === 'color') cfg.setColorFilm(colorHex(), state.finish, state.pkg, { fly: true });
     render();
   });
   colorWrap.addEventListener('click', e => {
     const b = e.target.closest('button[data-color]');
     if (!b) return;
     state.color = b.dataset.color;
-    if (state.color === 'factory') state.finish = 'gloss';
-    cfg.setPaint(colorHex(), state.finish);
+    cfg.setColorFilm(colorHex(), state.finish, state.pkg);
     render();
   });
   finishWrap.addEventListener('click', e => {
     const b = e.target.closest('button[data-finish]');
     if (!b || b.disabled) return;
     state.finish = b.dataset.finish;
-    cfg.setPaint(colorHex(), state.finish);
+    cfg.setColorFilm(colorHex(), state.finish, state.pkg);
     render();
   });
   [pkgWrap, colorWrap, finishWrap].forEach(g => g.addEventListener('keydown', e => {
@@ -146,7 +145,7 @@ async function boot() {
   quoteBtn.addEventListener('click', () => {
     const label = state.mode === 'coverage'
       ? `PPF package: ${PACKAGES[state.pkg].name} (HiTEK)`
-      : `Color PPF: ${(COLORS.find(c => c.id === state.color) || {}).name}, ${state.finish} finish (HiTEK)`;
+      : `Color PPF: ${(COLORS.find(c => c.id === state.color) || {}).name}, ${state.finish} finish, ${PACKAGES[state.pkg].name} (HiTEK)`;
     const svc = document.querySelector('#emWizard button[data-value="Paint Protection Film (PPF)"], .ew-service button[data-value="Paint Protection Film (PPF)"]');
     if (svc) svc.click();
     const notes = document.getElementById('ewNotes');

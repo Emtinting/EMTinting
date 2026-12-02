@@ -26,3 +26,14 @@ licensed vehicle model is installed and `data-enabled="true"` is set on the sect
 - If the body is a single mesh, leave `panels` empty: panels are computed on the surface from the
   measured layout. Coverage still follows the geometry exactly, but boundaries are approximations
   of the factory seams.
+
+### Example: BMW X7 M60i (`media/ppf-3d/vehicle.json`)
+Wheels without per-corner names can be matched with one pattern (`wheels.all`, exactly 4 nodes)
+plus a `front` node pattern; corners are then assigned from their positions. Note that three.js
+removes `.` from node names on load (`m_m_tire_f.001` → `m_m_tire_f001`), so patterns must allow
+for that. Body regions without their own mesh (roof, rockers, quarters) are computed on the surface.
+
+The `.glb` itself is **not** committed (public repo; Sketchfab Standard license – don't redistribute
+the source file). Optimize it before hosting:
+`npx @gltf-transform/cli optimize in.glb vehicle.glb --compress draco --texture-compress webp --simplify false --join false --flatten false --instance false --palette false --weld false`
+(X7: 19.4 MB → 1.8 MB, node names preserved).
