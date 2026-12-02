@@ -1,0 +1,7 @@
+# Vehicle models are not committed unless the site owner decided to host them here.
+*.glb
+# CC BY 4.0 model, redistributable with attribution (see CAR-CONCEPT-LICENSE.md)
+!car-concept.glb
+# BMW X7 (Sketchfab Free Standard, from a BeamNG mod): hosted here at the owner's explicit decision,
+# accepting the licensing risk (R2 hosting was unavailable). Draco-compressed web copy only.
+!vehicle.glb

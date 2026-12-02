@@ -1,0 +1,55 @@
+{
+  "name": "BMW X7 M60i",
+  "model": "vehicle.glb",
+  "lengthMeters": 5.18,
+  "bodyMaterials": [
+    "inmx7m60i_body"
+  ],
+  "glassMaterials": [
+    "inmx7m60i_glass"
+  ],
+  "wheels": {
+    "all": "/^m_m_tire_f\\.?\\d*$/"
+  },
+  "front": "/_f_bump1_inmx7m60i_body/",
+  "panels": {
+    "frontBumper": [
+      "/_f_bump1_/"
+    ],
+    "hood": [
+      "/_hood_/"
+    ],
+    "fender": [
+      "/_fender_[lr]_/"
+    ],
+    "doors": [
+      "/_door(fl|fr|rl|rr)_/"
+    ],
+    "rearBumper": [
+      "/_r_bump1_/"
+    ],
+    "other": [
+      "/_tailgate_/"
+    ]
+  },
+  "tuning": {
+    "partialCutFromFrontM": 0.95
+  },
+  "tintZones": {
+    "front": [
+      "/_door(fl|fr)$/"
+    ],
+    "rear": [
+      "/_door(rl|rr)$/",
+      "/_window_[lr]m$/",
+      "/_tailgate$/"
+    ],
+    "windshield": [
+      "/_windscreen$/"
+    ]
+  },
+  "credit": {
+    "text": "3D model: “BMW X7 M60i” by koelkastasbers on Sketchfab (adapted from a BeamNG.drive mod), shown for illustration only. The 3D model may not be downloaded, extracted, republished or reused. BMW and X7 are trademarks of BMW AG; no affiliation or endorsement implied.",
+    "url": "https://sketchfab.com/3d-models/bmw-x7-m60i-5664218111d345c6b79c64ae48c6dd8b"
+  }
+}

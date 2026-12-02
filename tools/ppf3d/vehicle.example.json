@@ -1,0 +1,30 @@
+{
+  "name": "Porsche 911 GT3 RS (992)",
+  "model": "vehicle.glb",
+  "lengthMeters": 4.572,
+
+  "bodyMaterials": ["Paint", "/body.?paint|carpaint/i"],
+  "bodyMeshes": [],
+  "glassMaterials": ["/glass|window/i"],
+
+  "wheels": { "fl": "wheel_FL", "fr": "wheel_FR", "rl": "wheel_RL", "rr": "wheel_RR" },
+
+  "panels": {
+    "frontBumper": ["bumper_front"],
+    "hood": ["hood", "bonnet"],
+    "fender": ["fender_L", "fender_R"],
+    "mirrors": ["mirror_L", "mirror_R"],
+    "doors": ["door_L", "door_R"],
+    "rockers": ["sill_L", "sill_R"],
+    "quarters": ["quarter_L", "quarter_R"],
+    "rearImpact": [],
+    "rearBumper": ["bumper_rear"],
+    "roof": ["roof"],
+    "other": ["trunk", "pillar_A_L", "pillar_A_R"]
+  },
+
+  "tuning": {
+    "partialCutFromFrontM": 0.92,
+    "hoodHalfWidth": 0.62
+  }
+}

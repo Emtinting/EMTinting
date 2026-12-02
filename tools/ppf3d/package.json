@@ -1,0 +1,12 @@
+{
+  "name": "em-ppf-3d",
+  "private": true,
+  "description": "Builds /em-ppf-3d.js (HiTEK PPF 3D configurator) for the EM Tinting static site",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2019,safari14 --outfile=../../em-ppf-3d.js && mkdir -p ../../vendor/draco && cp node_modules/three/examples/jsm/libs/draco/gltf/draco_decoder.wasm node_modules/three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js ../../vendor/draco/"
+  },
+  "devDependencies": {
+    "esbuild": "0.20.2",
+    "three": "0.160.0"
+  }
+}
