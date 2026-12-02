@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="en">
 <head>
-<style id="em-retired-sections-guard">#emPackageBuilder,#emTintVisualizer,.em360,.em-exact-ui{display:none!important}a[href="#emTintVisualizer"],a[href="#emPackageBuilder"]{display:none!important}</style><script id="em-retired-sections-cleanup">(function(){function clean(){document.querySelectorAll('#emPackageBuilder,#emTintVisualizer').forEach(function(e){e.remove()});document.querySelectorAll('a[href="#emTintVisualizer"],a[href="#emPackageBuilder"]').forEach(function(e){e.remove()})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',clean);else clean();window.addEventListener('load',clean);var observer=new MutationObserver(function(){clean()});function start(){if(document.body)observer.observe(document.body,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();</script>
 
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,33 +17,11 @@
 <link rel="stylesheet" href="tint-photo-visualizer.css?v=20261107-1">
 <link rel="stylesheet" href="tint-premium.css?v=20261107-fixshade4">
 <link rel="stylesheet" href="site-visual-fix.css?v=20261107-glass-natural-9">
-<style id="em-no-cartoon-fix">
-#emTintVisualizer .em-shade-stage > svg:not(.bmw-window-mask),
-#emTintVisualizer .em-shade-stage > .em-real-car-preview,
-#emTintVisualizer .em-shade-stage > svg[viewBox="0 0 760 360"]{display:none!important;visibility:hidden!important;height:0!important;max-height:0!important;overflow:hidden!important}
-#emTintVisualizer .em-shade-stage > .bmw-shade-stage{display:block!important}
-</style>
-<script id="em-remove-cartoon">
-(function(){
-function clean(){
-const stage=document.querySelector('#emTintVisualizer .em-shade-stage');
-if(!stage)return;
-for(const child of Array.from(stage.children)){
-if(child.matches('svg:not(.bmw-window-mask), .em-real-car-preview'))child.remove();
-}
-}
-document.addEventListener('DOMContentLoaded',clean);
-if(document.readyState!=='loading')clean();
-const observer=new MutationObserver(clean);
-observer.observe(document.documentElement,{childList:true,subtree:true});
-})();
-</script>
 <link rel="stylesheet" href="em-red-refresh.css?v=20261111-red1">
 <link rel="stylesheet" href="em-option3-red.css?v=20261111-full2">
 <link rel="stylesheet" href="em-film-details.css?v=20261111-a">
 <link rel="stylesheet" href="em-premium-complete.css?v=20261111-premium1">
 <link rel="stylesheet" href="em-booking-wizard.css?v=20261111-emoriginal1">
-<style id="em-remove-retired-widgets">#emTintVisualizer,#emPackageBuilder,.em360,.em-exact-ui{display:none!important}a[href="#emTintVisualizer"],a[href="#emPackageBuilder"]{display:none!important}</style>
 <link rel="stylesheet" href="em-black-edition.css?v=20261111-black1">
 <link rel="stylesheet" href="em-vehicle-selectors.css?v=20261112-2"><link rel="stylesheet" href="em-black-edition-2026.css?v=20261119-2"><link rel="stylesheet" href="em26-layout.css?v=20261119-1"><link rel="stylesheet" href="em26-mobile-fix.css?v=20261119-3"><link rel="stylesheet" href="em26-ppf-update.css?v=20261119-mobile4"><style>
 .em26-film-request::after{content:"";position:absolute;inset:0;border-radius:inherit}
@@ -152,6 +129,8 @@ html[data-service-page] #local-window-tinting{display:none!important}
 #services .em-service-card-link:focus-visible{outline:3px solid #df2339;outline-offset:-4px}
 </style>
 <link rel="stylesheet" href="em26-polish.css?v=20261120-1">
+<link rel="preload" as="image" href="media/cinema/studio-m3-2200.webp" imagesrcset="media/cinema/studio-m3-1100.webp 1100w, media/cinema/studio-m3-2200.webp 2200w" imagesizes="100vw" fetchpriority="high">
+<link rel="stylesheet" href="em-cinema.css?v=20261202-1">
 </head>
 <body>
 <header class="site-header em26-header">
@@ -160,14 +139,46 @@ html[data-service-page] #local-window-tinting{display:none!important}
 <a class="em26-phone" href="tel:+13468049135">☎ &nbsp;(346) 804-9135</a><a class="btn btn-small" href="#book">▣ &nbsp;Book Now</a>
 </header>
 <main id="top">
-<section class="hero em26-hero">
-<div class="hero-overlay"></div><div class="hero-content">
-<p class="kicker">HOUSTON &amp; RICHMOND, TEXAS</p>
-<h1>Premium Window Tint.<br><span>Maximum Comfort.</span></h1>
-<p class="hero-copy">Automotive Tint &nbsp;|&nbsp; Paint Protection Film (PPF) &nbsp;|&nbsp; Professional Installation</p>
-<div class="hero-actions"><a class="btn" href="#book">▣ &nbsp;Book Appointment</a><a class="em26-outline" href="#book">Get a Quote</a></div>
-<p class="em26-trust"><span>★★★★★</span> &nbsp; Premium service for Houston-area drivers</p>
-</div></section>
+<section id="em-cine" class="hero em-cine" aria-labelledby="em-cine-title">
+<div class="em-cine-stage">
+  <div class="em-cine-shot is-first" data-shot="0">
+    <div class="em-cine-car"><img src="media/cinema/studio-m3-2200.webp" srcset="media/cinema/studio-m3-1100.webp 1100w, media/cinema/studio-m3-2200.webp 2200w" sizes="(max-width:760px) 185vw, 100vw" width="2200" height="1240" alt="Black BMW M3 from an EM Tinting install, photographed in our shop" fetchpriority="high" decoding="async"></div>
+  </div>
+  <div class="em-cine-shot" data-shot="1"><img src="media/cinema/install-hood-1600.webp" srcset="media/cinema/install-hood-800.webp 800w, media/cinema/install-hood-1600.webp 1600w" sizes="100vw" width="1600" height="2133" alt="Hood of a black BMW M3 during a paint protection film install at EM Tinting" loading="lazy" decoding="async"></div>
+  <div class="em-cine-shot" data-shot="2"><img src="media/cinema/install-fender-1600.webp" srcset="media/cinema/install-fender-800.webp 800w, media/cinema/install-fender-1600.webp 1600w" sizes="100vw" width="1600" height="2133" alt="Front fender of the BMW M3 with fresh paint protection film" loading="lazy" decoding="async"></div>
+  <div class="em-cine-shot" data-shot="3"><img src="media/cinema/install-front-1600.webp" srcset="media/cinema/install-front-800.webp 800w, media/cinema/install-front-1600.webp 1600w" sizes="100vw" width="1600" height="2133" alt="Front bumper and grille of the BMW M3 during full-front PPF at EM Tinting" loading="lazy" decoding="async"></div>
+  <div class="em-cine-shade" aria-hidden="true"></div>
+
+  <div class="em-cine-copy is-first">
+    <p class="em-cine-kicker">Houston &amp; Richmond, Texas</p>
+    <h1 id="em-cine-title">Window Tint &amp; PPF<br><span>Done right.</span></h1>
+    <p class="em-cine-p">HITEK ceramic window film and paint protection film, installed in our shop by the people who answer your call. Scroll to take the glass from 70% to limo.</p>
+    <div class="em-cine-cta"><a class="em-cine-primary" href="#book">Book appointment</a><a class="em-cine-ghost" href="#tint-studio">Try the Tint Studio</a></div>
+  </div>
+  <div class="em-cine-copy">
+    <p class="em-cine-kicker">Paint protection film</p>
+    <p class="em-cine-h" role="heading" aria-level="2">Clear armor<br><span>for your paint.</span></p>
+    <p class="em-cine-p">HITEK clear film helps protect your finish from rock chips, road debris and light scratches, without changing the way your car looks.</p>
+  </div>
+  <div class="em-cine-copy">
+    <p class="em-cine-kicker">The install</p>
+    <p class="em-cine-h" role="heading" aria-level="2">Fit panel<br><span>by panel.</span></p>
+    <p class="em-cine-p">Every panel is cleaned, the film is fitted to the areas you choose, and the edges and finish are checked before your car leaves.</p>
+  </div>
+  <div class="em-cine-copy">
+    <p class="em-cine-kicker">Full-front coverage</p>
+    <p class="em-cine-h" role="heading" aria-level="2">Bumper. Hood.<br><span>Fenders. Lights.</span></p>
+    <p class="em-cine-p">Compare Partial Front, Full Front and Full Coverage for your vehicle, then book the install.</p>
+    <div class="em-cine-cta"><a class="em-cine-primary" href="#book">Book your install</a><a class="em-cine-ghost" href="#ppf-showcase">Compare PPF coverage</a></div>
+  </div>
+
+  <div class="em-cine-hud" aria-hidden="true"><i></i>Side glass <b>70%</b></div>
+  <ol class="em-cine-steps" aria-hidden="true"><li class="on">Tint</li><li>PPF</li><li>Install</li><li>Coverage</li></ol>
+  <p class="em-cine-credit">Real EM Tinting install · BMW M3</p>
+  <span class="em-cine-scroll" aria-hidden="true">Scroll</span>
+  <div class="em-cine-progress" aria-hidden="true"></div>
+</div>
+</section>
 <section class="em26-benefits" aria-label="Tint benefits">
 <div><b>☼</b><span><strong>Heat Rejection</strong><small>Keep your cabin cooler</small></span></div>
 <div><b>♢</b><span><strong>UV Protection</strong><small>Blocks harmful UV rays</small></span></div>
@@ -176,7 +187,7 @@ html[data-service-page] #local-window-tinting{display:none!important}
 </section>
 <section id="services" class="em26-section em26-light"><p class="em26-eyebrow">OUR SERVICES</p><h2>What We Do</h2><span id="em-service-new-tab" class="em-service-sr-only">Opens in a new tab</span>
 <div class="em26-services">
-<article class="em26-tint-card"><a class="em-service-card-link" href="/?service=window-tint#film" target="_blank" rel="noopener" aria-describedby="em-service-new-tab" aria-labelledby="em-service-title-1"><div class="em26-service-photo" style="background-image:url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=800&q=80')"></div><h3 id="em-service-title-1">Window Tint</h3><p>Premium films for comfort, style, and privacy.</p><span class="em-service-card-cta" aria-hidden="true">Explore Window Tint →</span></a></article>
+<article class="em26-tint-card"><a class="em-service-card-link" href="/?service=window-tint#film" target="_blank" rel="noopener" aria-describedby="em-service-new-tab" aria-labelledby="em-service-title-1"><div class="em26-service-photo" style="background-image:url('media/cinema/studio-m3-card.webp')" role="img" aria-label="Black BMW M3 with EM Tinting window film"></div><h3 id="em-service-title-1">Window Tint</h3><p>Premium films for comfort, style, and privacy.</p><span class="em-service-card-cta" aria-hidden="true">Explore Window Tint →</span></a></article>
 <article class="em26-ppf-card"><a href="/?service=ppf#ppf-showcase" class="em-service-card-link" target="_blank" rel="noopener" aria-describedby="em-service-new-tab" aria-labelledby="em-service-title-2"><div class="em26-service-photo em26-ppf-photo" role="img" aria-label="Black BMW receiving front-end paint protection film"></div><h3 id="em-service-title-2">Paint Protection Film (PPF)</h3><p>Protect against rock chips, scratches, and daily wear.</p><span class="em-service-card-cta" aria-hidden="true">Explore PPF Coverage →</span></a></article>
 <article class="em26-tint-card"><a class="em-service-card-link" href="/?service=ceramic-coating#ceramic-coating" target="_blank" rel="noopener" aria-describedby="em-service-new-tab" aria-labelledby="em-service-title-3"><div class="em26-service-photo em26-coating-photo"></div><h3 id="em-service-title-3">Ceramic Coating</h3><p>Long-lasting shine and enhanced protection.</p><span class="em-service-card-cta" aria-hidden="true">Explore Ceramic Coating →</span></a></article>
 <article class="em26-tint-card"><a class="em-service-card-link" href="/?service=paint-correction#paint-correction" target="_blank" rel="noopener" aria-describedby="em-service-new-tab" aria-labelledby="em-service-title-4"><div class="em26-service-photo" style="background-image:url('https://images.unsplash.com/photo-1603386329225-868f9b1ee6c9?auto=format&fit=crop&w=800&q=80')"></div><h3 id="em-service-title-4">Paint Correction</h3><p>Restore clarity and bring back the gloss.</p><span class="em-service-card-cta" aria-hidden="true">Explore Paint Correction →</span></a></article>
@@ -228,7 +239,7 @@ html[data-service-page] #local-window-tinting{display:none!important}
       </div>
     </div>
   </div>
-  <div id="ppf-work" class="em26-tint-block"><h3>PPF installation at EM Tinting</h3><div class="em26-ppf-gallery"><figure><img src="media/IMG_1540.jpeg" loading="lazy" alt="Front view of black BMW during paint protection film installation"><figcaption>Front-end PPF installation</figcaption></figure><figure><img src="media/IMG_1539.jpeg" loading="lazy" alt="Angled view of black BMW during paint protection film installation"><figcaption>Precision paint protection work</figcaption></figure></div></div>
+  <div id="ppf-work" class="em26-tint-block"><h3>PPF installation at EM Tinting</h3><div class="em26-ppf-gallery"><figure><img src="media/opt/IMG_1540-1600.webp" srcset="media/opt/IMG_1540-800.webp 800w, media/opt/IMG_1540-1600.webp 1600w" sizes="(max-width:740px) 100vw, 50vw" loading="lazy" decoding="async" alt="Front view of black BMW during paint protection film installation"><figcaption>Front-end PPF installation</figcaption></figure><figure><img src="media/opt/IMG_1539-1600.webp" srcset="media/opt/IMG_1539-800.webp 800w, media/opt/IMG_1539-1600.webp 1600w" sizes="(max-width:740px) 100vw, 50vw" loading="lazy" decoding="async" alt="Angled view of black BMW during paint protection film installation"><figcaption>Precision paint protection work</figcaption></figure></div></div>
   <div id="ppf-care" class="em26-tint-block">
     <h3>HITEK film, installation &amp; care</h3>
     <ol class="em26-tint-process">
@@ -244,7 +255,30 @@ html[data-service-page] #local-window-tinting{display:none!important}
   </div>
 </section>
 <section id="film" class="em26-section em26-dark"><p class="em26-eyebrow">PREMIUM WINDOW FILMS</p><div class="em26-heading"><h2>Choose Your Film</h2><a href="#compare">Compare Films →</a></div>
-<nav class="em26-tint-nav" aria-label="Window tint sections"><a href="#film-selector">Film details</a><a href="#windshield-tint">Windshield tint</a><a href="#tint-installation">Installation &amp; care</a><a href="#tint-guides">Guides &amp; FAQs</a></nav>
+<nav class="em26-tint-nav" aria-label="Window tint sections"><a href="#tint-studio">Tint Studio</a><a href="#film-selector">Film details</a><a href="#windshield-tint">Windshield tint</a><a href="#tint-installation">Installation &amp; care</a><a href="#tint-guides">Guides &amp; FAQs</a></nav>
+<div id="tint-studio" aria-labelledby="ts-title">
+  <div class="em-ts-head"><p class="em26-eyebrow">TINT STUDIO</p><h3 id="ts-title">See your shade on a real car.</h3><p>Pick a shade for the front doors, the rear and the windshield. The preview uses the glass of a BMW M3 we worked on, darkened or lightened to each HITEK shade, then sends your picks to the booking form.</p></div>
+  <div class="em-ts-view">
+    <div class="em-ts-car"><img src="media/cinema/studio-m3-1100.webp" srcset="media/cinema/studio-m3-1100.webp 1100w, media/cinema/studio-m3-2200.webp 2200w" sizes="(max-width:900px) 150vw, 90vw" width="2200" height="1240" alt="BMW M3 tint preview" loading="lazy" decoding="async"></div>
+    <div class="em-ts-tag" aria-live="polite"><span data-tag="front"></span><span data-tag="rear"></span><span data-tag="windshield"></span></div>
+    <p class="em-ts-note">Shade preview. Real-world appearance varies with lighting, interior color and factory glass.</p>
+  </div>
+  <div class="em-ts-controls">
+    <fieldset><legend>Front doors<small>Texas minimum: 25% (glass and film together)</small></legend><div class="em-ts-pills">
+      <label><input type="radio" name="ts-front" value="70"><i style="opacity:.2"></i>70%</label><label><input type="radio" name="ts-front" value="50"><i style="opacity:.42"></i>50%</label><label><input type="radio" name="ts-front" value="35" checked><i style="opacity:.6"></i>35%</label><label class="is-limit"><input type="radio" name="ts-front" value="20"><i style="opacity:.78"></i>20%</label><label class="is-limit"><input type="radio" name="ts-front" value="15"><i style="opacity:.86"></i>15%</label><label class="is-limit"><input type="radio" name="ts-front" value="5"><i style="opacity:.95"></i>5%</label>
+    </div></fieldset>
+    <fieldset><legend>Rear doors &amp; back glass</legend><div class="em-ts-pills">
+      <label><input type="radio" name="ts-rear" value="70"><i style="opacity:.2"></i>70%</label><label><input type="radio" name="ts-rear" value="50"><i style="opacity:.42"></i>50%</label><label><input type="radio" name="ts-rear" value="35"><i style="opacity:.6"></i>35%</label><label><input type="radio" name="ts-rear" value="20" checked><i style="opacity:.78"></i>20%</label><label><input type="radio" name="ts-rear" value="15"><i style="opacity:.86"></i>15%</label><label><input type="radio" name="ts-rear" value="5"><i style="opacity:.95"></i>5%</label>
+    </div></fieldset>
+    <fieldset><legend>Windshield</legend><div class="em-ts-pills two">
+      <label><input type="radio" name="ts-wind" value="none" checked>None</label><label><input type="radio" name="ts-wind" value="70">70% clear ceramic</label>
+    </div></fieldset>
+    <p class="em-ts-law" role="status"></p>
+    <button type="button" class="em-ts-apply">Use these shades in my quote</button>
+    <p class="em-ts-status em-ts-fine" role="status"></p>
+    <p class="em-ts-fine">Ask us about windshield film and the Texas rules for your vehicle before booking.</p>
+  </div>
+</div>
 <div class="em26-films">
 <article><h3>Carbon</h3><p class="em26-price">Starting at <b>$160</b></p><p>Classic style and privacy at an excellent value.</p><div class="em26-meter"><span>Carbon window film</span></div><a class="em26-film-request" href="#book" data-request-film="HITEK Carbon">Request Carbon →</a></article>
 <article class="em26-featured"><div class="em26-popular">MOST POPULAR</div><h3>Ceramic IR</h3><p class="em26-price">Starting at <b>$300</b></p><p>Superior heat rejection, clarity and long-term performance.</p><div class="em26-meter"><span>75% IR rejection*</span><i style="width:75%"></i></div><a class="em26-film-request" href="#book" data-request-film="HITEK Ceramic IR">Request Ceramic IR →</a></article>
@@ -336,9 +370,9 @@ html[data-service-page] #local-window-tinting{display:none!important}
 </section>
 <section id="gallery" class="em26-section em26-light"><p class="em26-eyebrow">OUR WORK</p><div class="em26-heading"><h2>Recent Work</h2><a href="https://www.instagram.com/em_tinting/" target="_blank" rel="noopener noreferrer">View Full Gallery →</a></div>
 <div class="em26-gallery">
-<a href="https://www.instagram.com/em_tinting/" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="media/IMG_1549.jpeg" alt="EM Tinting vehicle gallery photo"><span><strong>EM Tinting</strong><small>Recent vehicle work</small></span></a>
-<a href="https://www.instagram.com/em_tinting/" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="media/IMG_8505.jpeg" alt="EM Tinting vehicle gallery photo"><span><strong>EM Tinting</strong><small>Recent vehicle work</small></span></a>
-<a href="https://www.instagram.com/em_tinting/" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="media/IMG_8605.jpeg" alt="EM Tinting vehicle gallery photo"><span><strong>EM Tinting</strong><small>Recent vehicle work</small></span></a>
+<a href="https://www.instagram.com/em_tinting/" target="_blank" rel="noopener noreferrer"><img loading="lazy" decoding="async" src="media/opt/IMG_1549-800.webp" srcset="media/opt/IMG_1549-800.webp 800w, media/opt/IMG_1549-1600.webp 1600w" sizes="(max-width:650px) 100vw, 33vw" alt="Black BMW M3 on ramps with the hood up during a front-end PPF install"><span><strong>EM Tinting</strong><small>Recent vehicle work</small></span></a>
+<a href="https://www.instagram.com/em_tinting/" target="_blank" rel="noopener noreferrer"><img loading="lazy" decoding="async" src="media/opt/IMG_8505-800.webp" srcset="media/opt/IMG_8505-800.webp 800w, media/opt/IMG_8505-1600.webp 1600w" sizes="(max-width:650px) 100vw, 33vw" alt="Black Ford F-150 parked at the shop after window tint"><span><strong>EM Tinting</strong><small>Recent vehicle work</small></span></a>
+<a href="https://www.instagram.com/em_tinting/" target="_blank" rel="noopener noreferrer"><img loading="lazy" decoding="async" src="media/opt/IMG_8605-800.webp" srcset="media/opt/IMG_8605-800.webp 800w, media/opt/IMG_8605-1600.webp 1600w" sizes="(max-width:650px) 100vw, 33vw" alt="Black Chevrolet Silverado with tinted windows in a Houston-area driveway"><span><strong>EM Tinting</strong><small>Recent vehicle work</small></span></a>
 </div><p class="em26-gallery-note">Photos supplied by EM Tinting. See our Instagram for more recent work.</p></section>
 <section id="reviews" class="em26-review"><p class="em26-eyebrow">WHY EM TINTING</p><h2>Premium Tint. Maximum Comfort.</h2><p>Professional installation, HITEK film options, and straightforward service for Houston and Richmond drivers.</p><a class="btn" href="#book">Book Your Appointment</a></section>
 <section id="book" class="section booking-section">
@@ -387,13 +421,9 @@ form.addEventListener('submit',async e=>{e.preventDefault();statusEl.textContent
 </script>
 <script src="script.js?v=removed20261111"></script>
 <script src="booking-attempt-rpc.js?v=canonical-hours-20261111-1"></script>
-<script src="em-red-refresh.js?v=removed20261111"></script>
-<script src="em-option3-red.js?v=removed20261111"></script>
 <script src="em-film-details.js?v=20261111-clickfix2"></script>
-<script src="em-premium-complete.js?v=removed20261111"></script>
 
 <script src="em-booking-wizard-fixed-20261111.js?v=20261120-noscroll-icons"></script>
-<script>document.addEventListener('DOMContentLoaded',()=>{const remove=()=>{document.querySelectorAll('#emTintVisualizer,#emPackageBuilder').forEach(el=>el.remove());document.querySelectorAll('a[href="#emTintVisualizer"],a[href="#emPackageBuilder"]').forEach(el=>el.remove());};remove();setTimeout(remove,700);});</script>
 <script src="em-black-edition.js?v=20261111-black1"></script>
 <script src="em-vehicle-selectors.js?v=20261112-simple3"></script><script>
 (() => {
@@ -491,4 +521,7 @@ form.addEventListener('submit',async e=>{e.preventDefault();statusEl.textContent
   if (location.hash === '#compare') comparison.open = true;
 })();
 </script>
+<script src="vendor/gsap/gsap.min.js?v=3.15.1" defer></script>
+<script src="vendor/gsap/ScrollTrigger.min.js?v=3.15.1" defer></script>
+<script src="em-cinema.js?v=20261202-1" defer></script>
 </body></html>

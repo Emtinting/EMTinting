@@ -1,0 +1,97 @@
+/* EM Tinting cinematic hero + Tint Studio (2026-12)
+   Scoped to #em-cine and #tint-studio. Real EM Tinting install photography only. */
+
+:root{--em-head:82px;--em-red:#ed1025;--em-red-2:#ff3449}
+
+/* ---------- Cinematic hero ---------- */
+#em-cine.hero{display:block;min-height:0!important;padding:0!important;background:#050506!important;overflow:hidden!important;position:relative}
+#em-cine.hero::after{display:none}
+#em-cine .em-cine-stage{position:relative;height:calc(100svh - var(--em-head));min-height:540px;max-height:1100px;overflow:hidden;background:#050506;isolation:isolate}
+#em-cine .em-cine-shot{position:absolute;inset:0;opacity:0;will-change:opacity,transform}
+#em-cine .em-cine-shot.is-first{opacity:1}
+#em-cine .em-cine-shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:none}
+#em-cine .em-cine-shot[data-shot="1"] img{object-position:50% 52%}
+#em-cine .em-cine-shot[data-shot="2"] img{object-position:46% 60%}
+#em-cine .em-cine-shot[data-shot="3"] img{object-position:50% 62%}
+
+/* studio car: a fixed-ratio frame so the glass layers stay registered at every size */
+#em-cine .em-cine-car{position:absolute;left:61%;top:50%;width:max(96%,calc((100svh - var(--em-head))*1.7742));aspect-ratio:2200/1240;transform:translate(-50%,-50%)}
+#em-cine .em-cine-car>img,.em-ts-car>img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transition:none}
+.em-glass{position:absolute;inset:0;pointer-events:none}
+.em-glass img{position:absolute;height:auto!important;object-fit:fill;transition:none;opacity:0}
+.em-glass img.on{opacity:1}
+
+/* readable copy over photography */
+#em-cine .em-cine-shade{position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:linear-gradient(90deg,rgba(5,5,6,.92) 0%,rgba(5,5,6,.66) 34%,rgba(5,5,6,.08) 64%,rgba(5,5,6,0) 100%),linear-gradient(0deg,rgba(5,5,6,.9) 0%,rgba(5,5,6,0) 32%)}
+#em-cine .em-cine-copy{position:absolute;z-index:3;left:clamp(22px,7vw,130px);bottom:clamp(36px,9vh,110px);width:min(640px,calc(100% - 44px));opacity:0;visibility:hidden}
+#em-cine .em-cine-copy.is-first{opacity:1;visibility:visible}
+#em-cine .em-cine-kicker{display:flex;align-items:center;gap:10px;margin:0 0 16px;font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#fff}
+#em-cine .em-cine-kicker::before{content:"";width:4px;height:16px;background:var(--em-red)}
+#em-cine h1,#em-cine .em-cine-h{margin:0 0 18px!important;font-size:clamp(40px,5.6vw,84px)!important;line-height:1.0!important;letter-spacing:-.045em!important;font-weight:900!important;font-style:italic!important;text-transform:uppercase!important;color:#fff!important;max-width:none!important}
+#em-cine h1 span,#em-cine .em-cine-h span{color:var(--em-red)!important}
+#em-cine .em-cine-h{font-size:clamp(34px,4.4vw,66px)!important}
+#em-cine .em-cine-p{margin:0;max-width:520px;font-size:clamp(15px,1.25vw,18px);line-height:1.55;color:#dcdcdf}
+#em-cine .em-cine-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+#em-cine .em-cine-cta a{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:4px;font-size:14px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;text-decoration:none}
+#em-cine .em-cine-cta .em-cine-primary{background:var(--em-red);color:#fff}
+#em-cine .em-cine-cta .em-cine-primary:hover{background:#c50c20}
+#em-cine .em-cine-cta .em-cine-ghost{border:1px solid rgba(255,255,255,.55);color:#fff;background:rgba(5,5,6,.35)}
+#em-cine .em-cine-cta .em-cine-ghost:hover{border-color:#fff;background:rgba(5,5,6,.6)}
+
+/* live shade readout + progress */
+#em-cine .em-cine-hud{position:absolute;z-index:3;right:clamp(18px,4vw,64px);top:clamp(18px,4vh,40px);display:flex;align-items:center;gap:12px;padding:10px 16px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(5,5,6,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+#em-cine .em-cine-hud b{font-size:20px;letter-spacing:-.02em;min-width:3.2ch;text-align:right;font-variant-numeric:tabular-nums}
+#em-cine .em-cine-hud i{width:10px;height:10px;border-radius:50%;background:var(--em-red);box-shadow:0 0 0 4px rgba(237,16,37,.25)}
+#em-cine .em-cine-credit{position:absolute;z-index:3;right:clamp(18px,4vw,64px);bottom:clamp(18px,4vh,36px);margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+#em-cine .em-cine-progress{position:absolute;z-index:3;left:0;bottom:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--em-red)}
+#em-cine .em-cine-steps{position:absolute;z-index:3;right:clamp(18px,4vw,64px);top:50%;transform:translateY(-50%);display:grid;gap:14px;margin:0;padding:0;list-style:none}
+#em-cine .em-cine-steps li{display:flex;align-items:center;justify-content:flex-end;gap:10px;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.4);transition:color .3s}
+#em-cine .em-cine-steps li::after{content:"";width:22px;height:2px;background:currentColor;transition:width .3s}
+#em-cine .em-cine-steps li.on{color:#fff}
+#em-cine .em-cine-steps li.on::after{width:40px;background:var(--em-red)}
+#em-cine .em-cine-scroll{position:absolute;z-index:3;left:50%;bottom:16px;transform:translateX(-50%);font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+
+@media (max-width:760px){
+  #em-cine .em-cine-stage{min-height:520px}
+  #em-cine .em-cine-car{width:175vw;left:53%;top:34%}
+  #em-cine .em-cine-shade{background:linear-gradient(0deg,rgba(5,5,6,.96) 0%,rgba(5,5,6,.82) 40%,rgba(5,5,6,.1) 70%,rgba(5,5,6,0) 100%)}
+  #em-cine .em-cine-copy{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  #em-cine .em-cine-steps,#em-cine .em-cine-credit{display:none}
+  #em-cine .em-cine-hud{top:14px;right:14px;padding:8px 12px;font-size:11px}
+  #em-cine .em-cine-hud b{font-size:16px}
+  #em-cine .em-cine-cta a{min-height:48px;padding:0 18px;font-size:13px}
+  #em-cine .em-cine-scroll{display:none}
+}
+
+/* Without motion (reduced-motion or no JS): a single still frame, no pinning */
+#em-cine.is-static .em-cine-steps,#em-cine.is-static .em-cine-progress,#em-cine.is-static .em-cine-scroll{display:none}
+
+/* ---------- Tint Studio ---------- */
+#tint-studio{margin-top:2rem;padding:clamp(1rem,3vw,2.5rem);background:#0d0e11;border:1px solid #2c2d33;border-radius:14px;scroll-margin-top:8rem;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:clamp(1rem,3vw,2.5rem);align-items:start}
+#tint-studio .em-ts-head{grid-column:1/-1}
+#tint-studio .em-ts-head h3{margin:.25rem 0 .5rem;font-size:clamp(1.6rem,3.2vw,2.6rem);line-height:1.05;letter-spacing:-.03em}
+#tint-studio .em-ts-head p{margin:0;max-width:46rem;color:#c9c9ce;line-height:1.6}
+#tint-studio .em-ts-view{position:relative;border-radius:12px;overflow:hidden;background:#060607;aspect-ratio:16/10}
+#tint-studio .em-ts-car{position:absolute;width:165%;aspect-ratio:2200/1240;left:-48%;top:-10%}
+#tint-studio .em-ts-tag{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px}
+#tint-studio .em-ts-tag span{padding:6px 10px;border-radius:999px;background:rgba(5,5,6,.72);border:1px solid rgba(255,255,255,.16);font-size:12px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+#tint-studio .em-ts-note{position:absolute;left:12px;right:12px;bottom:10px;margin:0;font-size:11px;color:rgba(255,255,255,.6)}
+#tint-studio fieldset{border:0;margin:0 0 1.1rem;padding:0;min-width:0}
+#tint-studio legend{margin:0 0 .55rem;padding:0;font-weight:800;font-size:.95rem;color:#fff}
+#tint-studio legend small{display:block;font-weight:500;color:#a9a9b0;font-size:.8rem;margin-top:.15rem}
+#tint-studio .em-ts-pills{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#tint-studio .em-ts-pills.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#tint-studio .em-ts-pills label{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 4px 8px;border:1px solid #3a3b42;border-radius:9px;cursor:pointer;background:#141519;color:#e4e4e8;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;min-height:44px;justify-content:center}
+#tint-studio .em-ts-pills label i{display:block;width:100%;max-width:34px;height:8px;border-radius:3px;background:#000;border:1px solid #4a4b52}
+#tint-studio .em-ts-pills input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+#tint-studio .em-ts-pills label:has(input:checked){border-color:var(--em-red-2);background:#2a1219;color:#fff}
+#tint-studio .em-ts-pills label:has(input:focus-visible){outline:2px solid #fff;outline-offset:2px}
+#tint-studio .em-ts-pills label.is-limit::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:#f5a524}
+#tint-studio .em-ts-law{margin:.2rem 0 1.1rem;padding:.8rem .9rem;border-radius:9px;font-size:.88rem;line-height:1.5;background:#11261a;border:1px solid #1f6b3c;color:#d7f5e1}
+#tint-studio .em-ts-law.warn{background:#2b2010;border-color:#a8701c;color:#ffe7bf}
+#tint-studio .em-ts-apply{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:6px;background:var(--em-red);color:#fff;font:inherit;font-weight:800;letter-spacing:.03em;cursor:pointer}
+#tint-studio .em-ts-apply:hover{background:#c50c20}
+#tint-studio .em-ts-fine{margin:.7rem 0 0;font-size:.78rem;line-height:1.5;color:#9a9aa2}
+@media (max-width:900px){#tint-studio{grid-template-columns:1fr}}
+@media (max-width:420px){#tint-studio .em-ts-pills{grid-template-columns:repeat(3,minmax(0,1fr))}#tint-studio .em-ts-tag span{font-size:11px;padding:5px 8px}#tint-studio .em-ts-note{font-size:10px}}
