@@ -229,7 +229,7 @@ export function scheduleArchJob(q, onDone) {
       tint_package: o.film, quoted_price: total, subtotal_amount: sub, discount_amount: disc, tax_rate: rate, total_amount: total,
       deposit_amount: deposit, deposit_required: deposit > 0, deposit_status: deposit > 0 ? 'pending' : 'not_required', source: 'crm', quote_id: q.id,
       notes: [t.project && `Project: ${t.project}`, t.site && `Site: ${t.site}`, t.po && `PO/Ref: ${t.po}`, `${c.glass.toFixed(1)} sq ft · ${t.rows.reduce((n, r) => n + Number(r.qty || 0), 0)} panes`, t.notes].filter(Boolean).join('\n') });
-    let i = 0; for (const l of lines) await insert('booking_services', { booking_id: b.id, ...l, line_total: r2(l.quantity * l.unit_price), sort_order: i++ });
+    let i = 0; for (const l of lines) await insert('booking_services', { booking_id: b.id, ...l, sort_order: i++ });
     await update('quotes', q.id, { status: 'accepted', accepted_at: new Date().toISOString(), accepted_amount: total, accepted_film_package: o.film, booking_id: b.id, booked_at: new Date().toISOString(), updated_at: new Date().toISOString() });
     await logActivity('appointment', `Architectural job scheduled from ${quoteNo(q)} (${o.film}, ${money(total, true)})`, { customer_id: q.customer_id, booking_id: b.id });
     s.close(); toast('Job scheduled');
