@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEG = (ROOT / 'tools/site/legacy/index-97434b7.html').read_text()
 SITE = 'https://emtinting.com'
-V = '20261203-6'          # cache-buster for the new shell files
+V = '20261203-7'          # cache-buster for the new shell files
 PHONE, PHONE_HREF, EMAIL = '346-804-9135', 'tel:+13468049135', 'emtinting@yahoo.com'
 SMS = 'sms:+13468049135?body=Hi%20EM%20Tinting%2C%20I%27d%20like%20a%20quote.'
 IG = 'https://www.instagram.com/em_tinting/'
@@ -370,27 +370,82 @@ pages['index'] = page('index', redirect=True,
 
 # ---------------------------------------------------------------------------- window tint
 tint_faq = faq_items(FILM_MORE)
+# HITEK published figures at the 5% shade (hitekfilms.com product pages, checked Dec 2026)
+TINT_FILMS = [
+    dict(key='carbon', tier='Carbon', name='HITEK Carbon IR', short='Carbon IR', book='HITEK Carbon', price=160, dollars=1, ir=62, tser=61, uv=99,
+         shades=[5, 15, 20, 35, 40, 50], tags=['Carbon nanoparticle', 'Non-metal &middot; signal friendly', 'Neutral black tone'],
+         best='A clean, dark look and real privacy at our lowest starting price. A big step up from factory glass.'),
+    dict(key='ceramic-ir', tier='Ceramic', name='HITEK Ceramic IR', short='Ceramic IR', book='HITEK Ceramic IR', price=300, dollars=2, ir=75, tser=65, uv=99, popular=True,
+         shades=[5, 15, 20, 35, 40, 50, 70], tags=['IR-rejecting ceramic layer', 'Neutral tone', 'Strong IR at every shade'],
+         best='Daily drivers who sit in Houston traffic or park outside. A noticeably cooler cabin without going darker.'),
+    dict(key='ceramic-plus', tier='Premium ceramic', name='HITEK Ceramic Plus', short='Ceramic Plus', book='HITEK Ceramic Plus', price=450, dollars=3, ir=90, tser=69, uv=99,
+         shades=[5, 20, 35, 50], tags=['Nano-ceramic', '90% IR at every shade', 'Color-stable finish'],
+         best='Maximum comfort: long commutes, direct sun, kids and pets in the back, or a lighter shade that still blocks the heat.'),
+]
+
+
+def tint_card(f):
+    dollars = '$' * f['dollars'] + '<u>' + '$' * (3 - f['dollars']) + '</u>'
+    shades = ''.join(f'<li style="--a:{(100 - v) / 100 * 0.92:.2f}">{v}%</li>' for v in f['shades'])
+    tags = ''.join(f'<li>{t}</li>' for t in f['tags'])
+    hidden = '' if f.get('popular') else ' hidden'
+    bar = lambda label, v, cls='': (f'<div class="tcx-stat"><p>{label} <b>Up to {v}%</b></p>'
+                                    f'<div class="tcx-bar{cls}"><i style="--v:{v}%"></i></div></div>')
+    return (f'<article class="tcx-card" role="tabpanel" id="tcx-{f["key"]}" aria-labelledby="tcx-tab-{f["key"]}"{hidden}>'
+            f'<div class="tcx-top"><h3>{f["name"]}</h3><p class="tcx-price"><i aria-label="Price tier {f["dollars"]} of 3">{dollars}</i>From ${f["price"]}</p></div>'
+            f'<div class="tcx-grid"><div>'
+            + bar('Infrared (heat) rejection', f['ir']) + bar('Total solar energy rejected', f['tser']) + bar('UV rejection', f['uv'], ' is-grey')
+            + f'<p class="tcx-label">Shades available &middot; darkest to lightest</p><ul class="tcx-shades">{shades}</ul>'
+            f'</div><div><ul class="tcx-tags">{tags}</ul>'
+            f'<p class="tcx-best"><b>Best for:</b> {f["best"]}</p>'
+            f'<div class="tcx-cta"><a class="emx-btn" href="/booking#book" data-request-film="{f["book"]}" data-request-note="{f["name"]} window tint">Book {f["short"]}</a>'
+            f'<a class="emx-btn-ghost" href="#tint-simulator">Preview shades</a></div>'
+            f'<p class="tcx-warranty">Professionally installed &middot; ask about our lifetime warranty</p>'
+            f'</div></div></article>')
+
+
+def tint_tab(f):
+    on = bool(f.get('popular'))
+    pop = '<span class="tcx-pop"><span class="tcx-pop-long">Most </span>popular</span>' if on else ''
+    return (f'<button type="button" class="tcx-tab" role="tab" id="tcx-tab-{f["key"]}" aria-controls="tcx-{f["key"]}" '
+            f'aria-selected="{str(on).lower()}" tabindex="{0 if on else -1}">{pop}<small>{f["tier"]}</small><b>{f["short"]}</b><span>From ${f["price"]}</span></button>')
+
+
+TINT_COMPARE = f'''<section id="film" class="emx-section tcx" aria-labelledby="tcx-title"><div class="emx-container" id="tint-compare">
+<span id="compare"></span><span id="film-selector"></span>
+<div class="tcx-head" data-reveal><p class="emx-eyebrow">HITEK window films</p><h2 class="emx-h2" id="tcx-title">Compare our <em>window tint</em> films.</h2>
+<p>Three films, one simple choice. Pick the heat protection you want, then choose a shade for each window when you book.</p></div>
+<div class="tcx-tabs" role="tablist" aria-label="Window tint films">{"".join(tint_tab(f) for f in TINT_FILMS)}</div>
+<div class="tcx-panels">{"".join(tint_card(f) for f in TINT_FILMS)}</div>
+<p class="tcx-note">Figures are HITEK&rsquo;s published ratings at the 5% shade. Lighter shades reject less total heat; ask us for the numbers at your shade. Prices are starting prices and vary by vehicle and coverage.</p>
+<div class="tcx-extra">
+<article id="windshield-tint"><h3>Windshield &amp; sun strip</h3><p>Clear UV film across the whole windshield, or a darker strip along the top. Quoted for your vehicle.</p><a class="emx-btn-ghost" href="/booking#book" data-service-quote="Window Tint" data-request-note="Windshield tint / sun strip">Request a windshield quote</a></article>
+<article><h3>Old tint removal</h3><p>Bubbling, purple or peeling film? We remove it and clean the glass before the new film goes on.</p><a class="emx-btn-ghost" href="/booking#book" data-service-quote="Window Tint" data-request-note="Tint removal and replacement">Request removal + new tint</a></article>
+</div></div></section>'''
+
+TINT_FAQ_HTML = ''.join(f'<details><summary>{q}</summary><div>{a.strip()}</div></details>'
+                        for q, a in re.findall(r'<summary>(.*?)</summary>([\s\S]*?)</details>', FILM_MORE))
 tint_body = phero([('/', 'Home'), ('/window-tint', 'Window Tint')], 'Window tint &middot; Richmond &amp; Houston, TX',
     'Window tint, <em>engineered</em> for Texas heat.',
-    'HITEK Carbon, Ceramic IR and Ceramic Plus films, professionally installed. Compare films, preview your shade and see the heat difference before you book.',
-    media=img(8505, 1600), pos='center 62%',
-    pills=[('/window-tint#film', 'Films &amp; prices'), ('/window-tint#tint-simulator', 'Shade simulator'), ('/window-tint#ppf-3d', '3D + heat comparison'),
-           ('/window-tint#photo-preview', 'Try it on your car'), ('/window-tint#tint-guides', 'Texas tint law &amp; FAQ')]) + f'''
-{FILM_TOP}
-<div id="em-black-anchor" hidden></div>
+    'HITEK Carbon IR from $160, Ceramic IR from $300 and Ceramic Plus from $450. Professionally installed.',
+    media=img(8505, 1600), pos='center 62%', compact=True,
+    pills=[('/window-tint#film', 'Compare films'), ('/window-tint#tint-simulator', 'Shade simulator'), ('/window-tint#ppf-3d', '3D view'),
+           ('/window-tint#tint-guides', 'Tint law &amp; FAQ')]) + f'''
+{TINT_COMPARE}
 {TINT_SIM}
-{configurator('tint', 'Window tint &middot; 3D configurator', 'Every window. <em>Your shade.</em>', 'Set a different HITEK shade on each window of a real 3D vehicle, compare heat rejection between Carbon, Ceramic IR and Ceramic Plus, and see your starting price. You can add clear or color PPF to the same build.')}
-{PHOTO}
-{FILM_MORE}
+{configurator('tint', 'Window tint &middot; 3D configurator', 'Every window. <em>Your shade.</em>', 'Set a shade on each window of a real 3D vehicle, compare Carbon, Ceramic IR and Ceramic Plus, and see your starting price.')}
+<section id="tint-guides" class="emx-section tcx"><div class="emx-container" style="max-width:860px"><span id="tint-installation"></span>
+<div class="tcx-head" data-reveal><p class="emx-eyebrow">Questions</p><h2 class="emx-h2">Tint law &amp; <em>FAQ</em></h2></div>
+<div class="tcx-faq">{TINT_FAQ_HTML}</div></div></section>
 {LOCAL}
 {cta('Pick your film. <em>We&rsquo;ll do the rest.</em>')}'''
-pages['window-tint'] = page('window-tint', legacy=True, css=[C_SIM, C_3D, C_PP],
+pages['window-tint'] = page('window-tint', legacy=True, css=[C_SIM, C_3D, f'em-tint-compare.css?v={V}'],
     title='Window Tinting in Richmond &amp; Houston, TX | Ceramic Tint | EM Tinting',
-    desc='Car window tinting in Richmond and Houston, TX. HITEK Carbon from $160, Ceramic IR from $300 and Ceramic Plus from $450. Preview shades, compare heat rejection and book online.',
+    desc='Car window tinting in Richmond and Houston, TX. HITEK Carbon from $160, Ceramic IR from $300 and Ceramic Plus from $450. Compare films, preview shades and book online.',
     trail=[('/', 'Home'), ('/window-tint', 'Window Tint')], og_img=img(8505, 1600), body=tint_body,
     schema=[service_ld('Automotive window tinting', 'Window tinting', SITE + '/window-tint', 'HITEK Carbon, Ceramic IR and Ceramic Plus window film installation for cars, trucks and SUVs.'),
             {'@type': 'FAQPage', 'mainEntity': tint_faq}],
-    scripts=f'<script src="em-black-edition.js?v={V}"></script>\n{S_SIM}\n{S_3D}\n{S_PP}')
+    scripts=f'<script src="em-tint-compare.js?v={V}" defer></script>\n{S_SIM}\n{S_3D}')
 
 # ---------------------------------------------------------------------------- paint protection film
 def price_tile(name, price, text, note, delay, pkg):
