@@ -285,6 +285,11 @@
     if (wins.length) lines.push('- Window tint shades previewed: ' + wins.map(function (s) { return s.shade + '%'; }).join(', '));
     if (pans.length) lines.push('- Color PPF previewed: ' + pans.map(function (s) { return s.name + ' ' + s.finish; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ') + ' (' + pans.length + ' panel' + (pans.length > 1 ? 's' : '') + ')');
     var service = wins.length ? 'Window Tint' : 'Paint Protection Film (PPF)';
+    if (window.EMBooking) {
+      var front = wins.length ? Math.min.apply(null, wins.map(function (s) { return s.shade; })) + '%' : null;
+      window.EMBooking.send({ service: service, wizard: front ? { ewFront: front } : {}, form: {}, notes: lines.join('\n'), notesStrip: 'Photo preview \\(customer[\\s\\S]*?(?:\\n\\n|$)' });
+      return;
+    }
     var svc = document.querySelector('#emWizard button[data-value="' + service + '"], .ew-service button[data-value="' + service + '"]');
     if (svc) svc.click();
     else {
