@@ -113,7 +113,7 @@ function panelState(tl, t) {
 const FILM_HEAD = /* glsl */`
 uniform float uAppear[13]; uniform float uFloat[13]; uniform float uEdge[13];
 uniform float uLiftMax;
-varying vec3 vW0; varying vec3 vN0;
+varying vec3 vW0; varying vec3 vN0; varying float vEdgeD;
 ${CLASSIFY}
 float filmCov(vec3 w, vec3 n){
   float u = (w.x - uMin.x) / (uMax.x - uMin.x);
@@ -135,12 +135,12 @@ function makeFilmMaterial(shared, meshPanel) {
     Object.assign(sh.uniforms, shared);
     sh.uniforms.uMeshPanel = { value: meshPanel };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\n' + FILM_HEAD)
+      .replace('#include <common>', '#include <common>\nattribute float edgeD;\n' + FILM_HEAD)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
   {
     vec4 cw = modelMatrix * vec4(position, 1.0);
     vec3 cn = normalize(mat3(modelMatrix) * objectNormal);
-    vW0 = cw.xyz; vN0 = cn;
+    vW0 = cw.xyz; vN0 = cn; vEdgeD = edgeD;
     float u = (cw.x - uMin.x) / (uMax.x - uMin.x);
     int id = int(classify(u, cw.y / uMax.y, abs(cw.z) / uMax.z, cn) + 0.5);
     float s = 1.0 - u;
@@ -170,6 +170,7 @@ uniform float uWet[13]; uniform float uGlow; uniform float uScan; uniform float 
   float r = 0.016;
   float nb = filmCov(vW0 + t1 * r, n0) + filmCov(vW0 - t1 * r, n0) + filmCov(vW0 + t2 * r, n0) + filmCov(vW0 - t2 * r, n0);
   float outline = clamp(1.0 - nb / (4.0 * max(app, 0.001)), 0.0, 1.0);
+  outline = max(outline, 0.7 * (1.0 - smoothstep(0.002, 0.011, vEdgeD)));
   float lead = exp(-pow((s - e) / 0.006, 2.0)) * step(0.01, e) * step(e, 1.03);
   float floating = smoothstep(e - 0.004, e + 0.05, s);
   float wet = uWet[pid] * (1.0 - floating);
@@ -178,7 +179,7 @@ uniform float uWet[13]; uniform float uGlow; uniform float uScan; uniform float 
   float refl = mix(0.55 + 0.6 * floating + 0.5 * wet, 0.05, uVanish);
   vec3 col = outgoingLight * refl * app;
   // a faint thin-film sheen at grazing angles
-  col += vec3(0.55, 0.75, 1.0) * (fres * (0.06 + 0.35 * floating) + 0.04 * floating) * app * (1.0 - uVanish);
+  col += vec3(0.55, 0.75, 1.0) * (fres * (0.06 + 0.35 * floating) + 0.07 * floating) * app * (1.0 - uVanish);
   // squeegee line and film edges
   vec3 ice = vec3(0.72, 0.88, 1.0);
   col += ice * lead * 1.4 * app + ice * outline * (0.9 * (1.0 - uVanish) + 0.06) * app;
@@ -280,6 +281,8 @@ export async function createCinema(opts) {
   const gltf = await loader.loadAsync(new URL(config.model, base).href, e => { if (e.lengthProbable || e.total) onProgress(0.9 * e.loaded / (e.total || 1)); });
   draco.dispose();
   const car = gltf.scene;
+  // helper meshes some models ship with (motion-blur rims, damage overlays) stay hidden
+  if (config.hide) { const gone = []; car.traverse(o => { if (o.name && anyMatch(o.name, config.hide)) gone.push(o); }); gone.forEach(o => o.removeFromParent()); }
 
   // orient (forward = +X), scale to real length, wheels on the floor
   const findNode = pat => { let hit = null; car.traverse(o => { if (!hit && o.name && anyMatch(o.name, [pat])) hit = o; }); return hit; };
@@ -319,6 +322,15 @@ export async function createCinema(opts) {
     mats.forEach(m => { if (m.isMeshStandardMaterial && /^mirror$/i.test(matName(m))) { m.envMapIntensity = 0.25; m.roughness = Math.max(m.roughness, 0.18); } });
   });
   if (!body.length) throw new Error('No body paint meshes');
+  // optional repaint (e.g. brand red) while keeping the model's own clearcoat paint setup
+  if (config.paint && config.paint.color) {
+    const done = new Set();
+    body.forEach(o => (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+      if (done.has(m) || !anyMatch(matName(m), bodyMats)) return; done.add(m);
+      m.color.set(config.paint.color);
+      if (config.paint.roughness != null) m.roughness = config.paint.roughness;
+    }));
+  }
   // tinted, non-refractive glass (fast on phones, reads as dark privacy glass in the studio)
   const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x06080b, roughness: 0.1, metalness: 0, specularIntensity: 0.12, transparent: true, opacity: 0.55, envMapIntensity: 0.75, side: THREE.DoubleSide, depthWrite: false });
   glass.forEach(g => { g.material = glassMat; g.castShadow = false; g.renderOrder = 1; });
@@ -357,17 +369,50 @@ export async function createCinema(opts) {
   };
 
   // ---- film layer: finely tessellated copies of the painted panels so the film can drape
+  function openEdgeDistance(src, geo, ws) {
+    const sp = src.attributes.position, ix = src.index ? src.index.array : null, n = ix ? ix.length : sp.count;
+    const weld = new Map(), id = new Int32Array(sp.count), q = 1e4;
+    for (let i = 0; i < sp.count; i++) {
+      const k = Math.round(sp.getX(i) * q) + ',' + Math.round(sp.getY(i) * q) + ',' + Math.round(sp.getZ(i) * q);
+      if (!weld.has(k)) weld.set(k, i); id[i] = weld.get(k);
+    }
+    const edges = new Map();
+    for (let t = 0; t < n; t += 3) for (let e = 0; e < 3; e++) {
+      const a = id[ix ? ix[t + e] : t + e], b = id[ix ? ix[t + (e + 1) % 3] : t + (e + 1) % 3];
+      const k = a < b ? a + '_' + b : b + '_' + a; edges.set(k, (edges.get(k) || 0) + 1);
+    }
+    const seg = [];
+    edges.forEach((c, k) => { if (c !== 1) return; const [a, b] = k.split('_').map(Number); seg.push(sp.getX(a), sp.getY(a), sp.getZ(a), sp.getX(b), sp.getY(b), sp.getZ(b)); });
+    const gp = geo.attributes.position, out = new Float32Array(gp.count).fill(1);
+    if (!seg.length) return out;
+    for (let i = 0; i < gp.count; i++) {
+      const px = gp.getX(i), py = gp.getY(i), pz = gp.getZ(i); let best = 1e9;
+      for (let s = 0; s < seg.length; s += 6) {
+        const ax = seg[s], ay = seg[s + 1], az = seg[s + 2], dx = seg[s + 3] - ax, dy = seg[s + 4] - ay, dz = seg[s + 5] - az;
+        const ll = dx * dx + dy * dy + dz * dz || 1e-12;
+        let t = ((px - ax) * dx + (py - ay) * dy + (pz - az) * dz) / ll; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const ex = ax + dx * t - px, ey = ay + dy * t - py, ez = az + dz * t - pz, d = ex * ex + ey * ey + ez * ez;
+        if (d < best) best = d;
+      }
+      out[i] = Math.sqrt(best) * ws;
+    }
+    return out;
+  }
   const panelMap = config.panels || {};
   const films = [];
   body.forEach(mesh => {
     let meshPanel = -1;
     const names = [mesh.name, mesh.parent && mesh.parent.name].filter(Boolean);
     for (const [panel, list] of Object.entries(panelMap)) if (names.some(nm => anyMatch(nm, list))) meshPanel = MESH_PANEL_IDS[panel] ?? -1;
+    const src = mesh.geometry;
     let geo = mesh.geometry.clone();
     if (!geo.attributes.normal) geo.computeVertexNormals();
     ['uv1', 'uv2', 'tangent', 'color'].forEach(a => geo.deleteAttribute(a));
     const ws = mesh.getWorldScale(new THREE.Vector3()).x;
     try { geo = new TessellateModifier((small ? 0.085 : 0.06) / ws, 7).modify(geo); } catch (e) { /* keep original tessellation */ }
+    if (geo.index) geo = geo.toNonIndexed();
+    // distance (m) to the panel's own cut edges, so a film panel that is a separate mesh shows its edges
+    geo.setAttribute('edgeD', new THREE.BufferAttribute(meshPanel >= 0 ? openEdgeDistance(src, geo, ws) : new Float32Array(geo.attributes.position.count).fill(1), 1));
     const film = new THREE.Mesh(geo, makeFilmMaterial(shared, meshPanel));
     film.renderOrder = 3; film.castShadow = false; film.frustumCulled = false; film.raycast = () => {};
     mesh.add(film);

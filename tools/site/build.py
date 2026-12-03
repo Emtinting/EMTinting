@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEG = (ROOT / 'tools/site/legacy/index-97434b7.html').read_text()
 SITE = 'https://emtinting.com'
-V = '20261203-4'          # cache-buster for the new shell files
+V = '20261203-5'          # cache-buster for the new shell files
 PHONE, PHONE_HREF, EMAIL = '346-804-9135', 'tel:+13468049135', 'emtinting@yahoo.com'
 SMS = 'sms:+13468049135?body=Hi%20EM%20Tinting%2C%20I%27d%20like%20a%20quote.'
 IG = 'https://www.instagram.com/em_tinting/'
@@ -404,7 +404,7 @@ CINEMA = f'''<section id="ppf-cinema" aria-labelledby="ppfc-title" hidden data-c
 <p class="emx-lead">Pick a package and watch clear HiTEK film float into place, conform to every curve of the bodywork and disappear. Replay any package as often as you like.</p></div>
 <div class="ppfc-wrap">
 <div class="ppfc-stage" data-state="loading">
-<div class="ppfc-view" role="img" aria-label="Animated 3D demonstration: clear paint protection film is applied panel by panel to a red sports coupe in a dark studio"></div>
+<div class="ppfc-view" role="img" aria-label="Animated 3D demonstration: clear paint protection film is applied panel by panel to a red Porsche 911 GT3 in a dark studio"></div>
 <div class="ppfc-loading"><span class="ppfc-status">Preparing the studio</span><span class="ppfc-progress"><i></i></span></div>
 <div class="ppfc-hud"><div class="ppfc-brand"><span class="ppfc-rec" aria-hidden="true"></span><b>HiTEK</b> PPF</div>
 <div class="ppfc-title"><span class="ppfc-pkg">Full Front</span><span class="ppfc-cap" aria-live="polite">HiTEK clear film, ready to install</span></div>
@@ -419,7 +419,7 @@ CINEMA = f'''<section id="ppf-cinema" aria-labelledby="ppfc-title" hidden data-c
 <button type="button" role="tab" data-pkg="track" aria-selected="false"><b>Track Package</b><small>From $1,900</small></button>
 <button type="button" role="tab" data-pkg="body" aria-selected="false"><b>Full Body</b><small>From $6,000</small></button>
 </div></div>
-<p class="ppfc-note">Real-time 3D demonstration. Clear film is highlighted during installation; once installed, HiTEK PPF is virtually invisible. Exact coverage is confirmed for your vehicle at quote time. 3D model: &ldquo;Car Concept&rdquo; by Eric Chadwick / Darmstadt Graphics Group, based on a CC0 model by Unity Fan, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, modified by EM Tinting.</p>
+<p class="ppfc-note">Real-time 3D demonstration. Clear film is highlighted during installation; once installed, HiTEK PPF is virtually invisible. Exact coverage is confirmed for your vehicle at quote time. 3D model: <a href="https://sketchfab.com/3d-models/porsche-911-gt3-78d5c47ab2554c2592b7e499179a0792" target="_blank" rel="noopener noreferrer">&ldquo;Porsche 911 GT3&rdquo;</a> by ChevroletSS, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, re-lit with an animated film layer by EM Tinting. Porsche and 911 GT3 are trademarks of Porsche AG; EM Tinting is not affiliated with Porsche.</p>
 </section>'''
 ppf_faq = faq_items(PPF_SHOW)
 ppf_body = phero([('/', 'Home'), ('/paint-protection-film', 'Paint Protection Film')], 'HITEK paint protection film',
