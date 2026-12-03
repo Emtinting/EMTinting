@@ -24,7 +24,7 @@ V = '20261203-8'          # cache-buster for the new shell files
 TRACK = {'ga4': '', 'ads': '', 'adsLead': '', 'adsBook': '', 'adsCall': '', 'pixel': ''}
 TRACK_JSON = json.dumps(TRACK, separators=(',', ':'))
 # AI assistant: URL of the Cloudflare Worker (tools/assistant-worker). Leave blank to hide the chat button.
-ASSISTANT_URL = os.environ.get('EM_ASSISTANT_URL', '')
+ASSISTANT_URL = os.environ.get('EM_ASSISTANT_URL', 'https://em-tinting-ai.marianoemmanuel76.workers.dev')
 ASSIST_HEAD = (f'<link rel="stylesheet" href="em-assistant.css?v={V}">\n<script>window.EM_ASSISTANT_URL={json.dumps(ASSISTANT_URL)}</script>\n'
                f'<script src="em-assistant.js?v={V}" defer></script>') if ASSISTANT_URL else ''
 PHONE, PHONE_HREF, EMAIL = '346-804-9135', 'tel:+13468049135', 'emtinting@yahoo.com'
