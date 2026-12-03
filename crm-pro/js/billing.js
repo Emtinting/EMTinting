@@ -5,6 +5,7 @@ import { db, SUPABASE_URL, SUPABASE_KEY, store, byId, esc, icon, money, ago, ful
 import { customerPicker, vehicleFields, serviceNames, FILMS } from './forms.js';
 import { newAppointmentSheet, openAppointment } from './appointment.js';
 import { isArch, archDetails, archQuoteSheet, scheduleArchJob, printProposal } from './arch.js';
+import { preloadPdf, buildInvoicePdf, sharePdf, pdfName } from './pdf.js';
 
 const r2 = n => Math.round(n * 100) / 100;
 const qBadge = q => { const [l, t] = QUOTE_STATUS[q.status] || [q.status, 'muted']; return badge(l, t); };
@@ -231,7 +232,8 @@ export function openInvoice(bookingId) {
       <button class="act" data-a="pay">${icon('dollar')}<span>Record payment</span></button>
       <button class="act" data-a="stripe">${icon('link')}<span>Stripe payment link</span></button>
       ${c?.email || c?.phone ? `<button class="act" data-a="send">${icon('send')}<span>Send invoice</span></button>` : ''}
-      <button class="act" data-a="print">${icon('printer')}<span>Print / PDF</span></button>
+      <button class="act" data-a="pdf">${icon('share')}<span>Share PDF</span></button>
+      <button class="act" data-a="print">${icon('printer')}<span>Print</span></button>
     </div>
     <p class="stripe-out" id="stripeOut"></p>` });
   const linesEl = s.$('#lines');
@@ -279,6 +281,8 @@ export function openInvoice(bookingId) {
     refetchStripe(b.id); toast('Payment link created');
   });
   const sendBtn = s.$('[data-a=send]'); if (sendBtn) sendBtn.onclick = e => busy(e.currentTarget, async () => { await saveInvoice(); s.close(); setTimeout(() => sendInvoiceSheet(b.id), 270); });
+  preloadPdf().catch(() => {});
+  s.$('[data-a=pdf]').onclick = e => busy(e.currentTarget, async () => { await saveInvoice(); s.close(); setTimeout(() => shareInvoiceSheet(b.id), 270); });
   s.$('[data-a=print]').onclick = e => busy(e.currentTarget, async () => { await saveInvoice(); printInvoice(byId('bookings', b.id)); });
 }
 async function refetchStripe(bookingId) {
@@ -432,11 +436,55 @@ export function sendInvoiceSheet(bookingId) {
     out.innerHTML = `<div class="empty sm"><b>${byEmail ? `Invoice emailed to ${esc(email)}` : 'Invoice ready to text'}</b>
       ${url ? `<p class="muted">Pay link for ${money(cents / 100, true)}: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.slice(0, 42))}…</a></p>` : ''}</div>
       <div class="row-actions">${phone ? `<a class="btn ${byText ? 'primary' : 'ghost'}" data-sms href="sms:+1${phone}&body=${encodeURIComponent(sms)}">${icon('message')}Text it${byText ? ' now' : ' too'}</a>` : ''}
-      ${url ? `<button class="btn ghost" data-cp>${icon('link')}Copy pay link</button>` : ''}</div>`;
+      ${url ? `<button class="btn ghost" data-cp>${icon('link')}Copy pay link</button>` : ''}<button class="btn ghost" data-pdf>${icon('share')}Share PDF</button></div>`;
     s.foot.innerHTML = '<button class="btn primary" data-done>Done</button>';
     s.$('[data-done]').onclick = () => s.close();
+    out.querySelector('[data-pdf]').onclick = () => shareInvoiceSheet(b.id, url ? { payUrl: url, payAmount: cents / 100 } : {});
     const cp = out.querySelector('[data-cp]'); if (cp) cp.onclick = () => navigator.clipboard?.writeText(url).then(() => toast('Pay link copied'));
   }, 'Invoice sent');
+}
+
+// ================================================================= INVOICE PDF (share sheet)
+// Step 1 "Create PDF" does the slow parts (pay link, PDF build); step 2 "Share PDF" opens the share sheet straight from the tap,
+// which iOS requires. Customers get a real PDF they can open, save or print; the pay button inside it is a live link.
+export function shareInvoiceSheet(bookingId, { payUrl = null, payAmount = 0 } = {}) {
+  const b = byId('bookings', bookingId); if (!b) return toast('Invoice not found', 'err');
+  const c = customerOf(b), t = bookingTotals(b), no = invoiceNo(b);
+  preloadPdf().catch(() => {});
+  const fresh = !payUrl && store.stripe_checkout_invoices.filter(x => x.booking_id === b.id && x.status !== 'paid' && x.checkout_url && Date.now() - new Date(x.created_at) < 23 * 3600e3)
+    .sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)))[0];
+  if (fresh) { payUrl = fresh.checkout_url; payAmount = fresh.amount_cents / 100; }
+  const canPay = t.balance >= 0.5;
+  const s = sheet({ title: 'Share invoice PDF', sub: `${no} · ${esc(fullName(c))} · ${canPay ? 'Balance ' + money(t.balance, true) : 'Paid in full'}`, body: `<div class="stack">
+    ${canPay && !payUrl ? `<label class="opt-pick"><input type="checkbox" name="pay" checked><span><b>Add a Stripe pay button</b><small>Tapping it in the PDF opens secure card / Apple Pay checkout. Links last 24 hours.</small></span><strong>${money(t.balance, true)}</strong></label>` : ''}
+    ${canPay && payUrl ? `<p class="hint">${icon('link')} The PDF includes your ${money(payAmount, true)} Stripe pay button.</p>` : ''}
+    <p class="hint">Then pick Messages, Mail, AirDrop or Save to Files. Your customer can open, save or print it. On a computer the PDF downloads instead.</p>
+    <div id="pdfOut"></div></div>`,
+    foot: '<button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-make>' + icon('receipt') + 'Create PDF</button>' });
+  s.$('[data-x]').onclick = () => s.close();
+  s.$('[data-make]').onclick = e => busy(e.currentTarget, async () => {
+    await preloadPdf();
+    if (canPay && !payUrl && s.$('[name=pay]')?.checked) {
+      const data = await invoke('create-stripe-checkout', { booking_id: b.id, amount_cents: Math.round(t.balance * 100) });
+      if (!data?.url) throw new Error('Stripe did not return a link.');
+      payUrl = data.url; payAmount = t.balance; refetchStripe(b.id);
+      await logActivity('invoice', `Stripe payment link created for ${money(t.balance, true)} (invoice PDF)`, { booking_id: b.id, customer_id: b.customer_id });
+    }
+    const bb = byId('bookings', b.id), tt = bookingTotals(bb);
+    const note = isInvoiceOnly(bb) ? String(bb.notes || '').split('\n').filter(l => l !== INVOICE_ONLY && !l.startsWith('For: ')).join('\n').trim() : '';
+    const blob = buildInvoicePdf({ b: bb, c, lines: tt.lines.length ? tt.lines : [{ description: bb.service, quantity: 1, unit_price: tt.sub }], sub: tt.sub, discount: tt.discount, taxRate: tt.taxRate,
+      tax: tt.tax, total: tt.total, paid: tt.paid, balance: tt.balance, payUrl, payAmount, note, forText: vehicleOf(bb) ? [vehicleOf(bb), bb.vehicle_color].filter(Boolean).join(' - ') : forLine(bb) });
+    const name = pdfName(bb, c);
+    s.$$('.opt-pick').forEach(x => { x.hidden = true; });
+    s.$('#pdfOut').innerHTML = `<div class="empty sm"><b>${icon('receipt')} ${esc(name)}</b><small class="muted">${Math.max(1, Math.round(blob.size / 1024))} KB · ready to send</small></div>`;
+    s.foot.innerHTML = `<button class="btn ghost" data-view>Preview</button><button class="btn primary" data-share>${icon('share')}Share PDF</button>`;
+    s.$('[data-view]').onclick = () => { const u = URL.createObjectURL(blob); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+    s.$('[data-share]').onclick = async () => {
+      const r = await sharePdf(blob, name);
+      if (r === 'shared') { toast('Invoice PDF shared'); logActivity('invoice', `Invoice ${no} PDF shared`, { booking_id: b.id, customer_id: b.customer_id }).catch(() => {}); s.close(); }
+      else if (r === 'downloaded') toast('PDF downloaded — attach it to a text or email');
+    };
+  });
 }
 
 // pick what the Stripe link charges: deposit, full balance or a custom amount

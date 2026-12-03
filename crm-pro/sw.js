@@ -1,7 +1,7 @@
 // EM Shop Manager service worker: caches the app shell for instant launch; never caches CRM data.
-const CACHE = 'emx-shell-v5';
-const SHELL = ['./', 'index.html', 'app.css?v=5', 'js/app.js?v=5', 'js/core.js', 'js/forms.js', 'js/dnd.js', 'js/calendar.js', 'js/appointment.js', 'js/pipeline.js',
-  'js/customers.js', 'js/billing.js', 'js/warranties.js', 'js/dashboard.js', 'js/settings.js', 'js/arch.js', 'vendor/supabase-2.45.4.js', 'vendor/591.supabase.js',
+const CACHE = 'emx-shell-v6';
+const SHELL = ['./', 'index.html', 'app.css?v=6', 'js/app.js?v=6', 'js/core.js', 'js/forms.js', 'js/dnd.js', 'js/calendar.js', 'js/appointment.js', 'js/pipeline.js',
+  'js/customers.js', 'js/billing.js', 'js/warranties.js', 'js/dashboard.js', 'js/settings.js', 'js/arch.js', 'js/pdf.js', 'vendor/jspdf-2.5.1.umd.min.js', 'vendor/supabase-2.45.4.js', 'vendor/591.supabase.js',
   'manifest.webmanifest', 'icons/icon-192.png', '../media/em-logo-white.webp'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
