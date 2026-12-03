@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEG = (ROOT / 'tools/site/legacy/index-97434b7.html').read_text()
 SITE = 'https://emtinting.com'
-V = '20261203-3'          # cache-buster for the new shell files
+V = '20261203-4'          # cache-buster for the new shell files
 PHONE, PHONE_HREF, EMAIL = '346-804-9135', 'tel:+13468049135', 'emtinting@yahoo.com'
 SMS = 'sms:+13468049135?body=Hi%20EM%20Tinting%2C%20I%27d%20like%20a%20quote.'
 IG = 'https://www.instagram.com/em_tinting/'
@@ -393,28 +393,51 @@ pages['window-tint'] = page('window-tint', legacy=True, css=[C_SIM, C_3D, C_PP],
     scripts=f'<script src="em-black-edition.js?v={V}"></script>\n{S_SIM}\n{S_3D}\n{S_PP}')
 
 # ---------------------------------------------------------------------------- paint protection film
-def price_tile(name, price, text, note, delay):
+def price_tile(name, price, text, note, delay, pkg):
     p = f'<span class="emx-price">From ${price:,} <small>starting price</small></span>' if price else '<span class="emx-price">By quote <small>vehicle specific</small></span>'
     return (f'<article class="emx-tile" data-reveal data-reveal-delay="{delay}"><span class="emx-num">{note}</span><h3>{name}</h3><p>{text}</p>{p}'
-            f'<p style="margin-top:18px"><a class="emx-btn" href="/booking#book" data-service-quote="Paint Protection Film (PPF)" data-request-note="PPF {name}">Request {name}</a></p></article>')
+            f'<p style="margin-top:18px;display:flex;flex-wrap:wrap;gap:8px"><a class="emx-btn" href="/booking#book" data-service-quote="Paint Protection Film (PPF)" data-request-note="PPF {name}">Request {name}</a><a class="emx-btn-ghost" href="#ppf-cinema" data-cinema-pkg="{pkg}">Watch it go on</a></p></article>')
 
 
+CINEMA = f'''<section id="ppf-cinema" aria-labelledby="ppfc-title" hidden data-config="media/ppf-3d/cinema-car.json" data-bundle="em-ppf-cinema.js?v={V}" data-start="full">
+<div class="ppfc-head"><div><p class="emx-eyebrow">HiTEK PPF &middot; Installation film</p><h2 class="emx-h2" id="ppfc-title">Watch the film <em>go on</em>.</h2></div>
+<p class="emx-lead">Pick a package and watch clear HiTEK film float into place, conform to every curve of the bodywork and disappear. Replay any package as often as you like.</p></div>
+<div class="ppfc-wrap">
+<div class="ppfc-stage" data-state="loading">
+<div class="ppfc-view" role="img" aria-label="Animated 3D demonstration: clear paint protection film is applied panel by panel to a red sports coupe in a dark studio"></div>
+<div class="ppfc-loading"><span class="ppfc-status">Preparing the studio</span><span class="ppfc-progress"><i></i></span></div>
+<div class="ppfc-hud"><div class="ppfc-brand"><span class="ppfc-rec" aria-hidden="true"></span><b>HiTEK</b> PPF</div>
+<div class="ppfc-title"><span class="ppfc-pkg">Full Front</span><span class="ppfc-cap" aria-live="polite">HiTEK clear film, ready to install</span></div>
+<div class="ppfc-track"><div class="ppfc-chapters"></div></div></div>
+<div class="ppfc-ctrl"><button type="button" class="ppfc-play is-paused" aria-pressed="true" aria-label="Play demonstration"></button><button type="button" class="ppfc-replay">Replay</button></div>
+<div class="ppfc-end" hidden><p class="ppfc-end-k">Installation complete</p><p class="ppfc-end-name">Full Front &middot; protected</p><p class="ppfc-end-blurb"></p><p class="ppfc-end-price"></p>
+<div class="ppfc-end-actions"><button type="button" class="ppfc-book">Book Full Front</button><button type="button" class="ppfc-end-replay">Replay</button></div></div>
+</div>
+<div class="ppfc-tabs" role="tablist" aria-label="Choose a PPF package to watch">
+<button type="button" role="tab" data-pkg="partial" aria-selected="false"><b>Partial Front</b><small>By quote</small></button>
+<button type="button" role="tab" data-pkg="full" aria-selected="true"><b>Full Front</b><small>From $1,600</small></button>
+<button type="button" role="tab" data-pkg="track" aria-selected="false"><b>Track Package</b><small>From $1,900</small></button>
+<button type="button" role="tab" data-pkg="body" aria-selected="false"><b>Full Body</b><small>From $6,000</small></button>
+</div></div>
+<p class="ppfc-note">Real-time 3D demonstration. Clear film is highlighted during installation; once installed, HiTEK PPF is virtually invisible. Exact coverage is confirmed for your vehicle at quote time. 3D model: &ldquo;Car Concept&rdquo; by Eric Chadwick / Darmstadt Graphics Group, based on a CC0 model by Unity Fan, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, modified by EM Tinting.</p>
+</section>'''
 ppf_faq = faq_items(PPF_SHOW)
 ppf_body = phero([('/', 'Home'), ('/paint-protection-film', 'Paint Protection Film')], 'HITEK paint protection film',
     'Invisible armor <em>for your paint</em>.',
     'Clear PPF helps protect your finish from rock chips, road debris and light surface scratches. Choose your coverage, watch it go on in 3D, and book.',
     media=img(1540, 1600), pos='center 55%',
-    pills=[('/paint-protection-film#packages', 'Packages'), ('/paint-protection-film#ppf-3d', '3D coverage'), ('/paint-protection-film#ppf-work', 'Our work'),
+    pills=[('/paint-protection-film#packages', 'Packages'), ('/paint-protection-film#ppf-cinema', 'Installation film'), ('/paint-protection-film#ppf-3d', '3D coverage'), ('/paint-protection-film#ppf-work', 'Our work'),
            ('/paint-protection-film#ppf-care', 'Care &amp; FAQ'), ('/colored-ppf', 'Colored PPF')]) + f'''
 <section class="emx-section" id="packages"><div class="emx-container">
 <div class="emx-head-row" data-reveal><div><p class="emx-eyebrow">Coverage packages</p><h2 class="emx-h2">Choose your <em>coverage</em>.</h2></div>
 <p class="emx-lead">Starting prices for clear HITEK PPF. Your exact price depends on the vehicle and is confirmed at quote time.</p></div>
 <div class="emx-grid-2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))">
-{price_tile('Partial Front', 0, 'Bumper plus the leading part of the hood and fenders. A film edge may be visible where coverage ends.', '01', 0)}
-{price_tile('Full Front', 1600, 'The entire hood, full front fenders, front bumper and mirrors.', '02 &middot; Most chosen', 1)}
-{price_tile('Track Package', 1900, 'Full Front plus rocker panels and other high-impact areas.', '03', 2)}
-{price_tile('Full Body', 6000, 'Every painted panel wrapped in clear HITEK PPF.', '04', 3)}
+{price_tile('Partial Front', 0, 'Bumper plus the leading part of the hood and fenders. A film edge may be visible where coverage ends.', '01', 0, 'partial')}
+{price_tile('Full Front', 1600, 'The entire hood, full front fenders, front bumper and mirrors.', '02 &middot; Most chosen', 1, 'full')}
+{price_tile('Track Package', 1900, 'Full Front plus rocker panels and other high-impact areas.', '03', 2, 'track')}
+{price_tile('Full Body', 6000, 'Every painted panel wrapped in clear HITEK PPF.', '04', 3, 'body')}
 </div></div></section>
+{CINEMA}
 {configurator('coverage', 'PPF &middot; 3D configurator', 'Coverage, <em>in 3D.</em>', 'Spin the car and watch the clear HITEK film go on for each package. Switch to color PPF in gloss, satin or matte, add window tint, and send the finished build straight to booking.')}
 {PPF_SHOW}
 <section class="emx-section"><div class="emx-container"><div class="emx-band">
@@ -423,13 +446,14 @@ ppf_body = phero([('/', 'Home'), ('/paint-protection-film', 'Paint Protection Fi
 <p class="emx-lead">Color PPF changes the look of your car while protecting the paint underneath. Explore colors and finishes in our 360&deg; configurator.</p>
 <div class="emx-hero-actions"><a class="emx-btn" href="/colored-ppf">Explore colored PPF</a></div></div></div></div></section>
 {cta('Protect it <em>before</em> the first chip.')}'''
-pages['paint-protection-film'] = page('paint-protection-film', legacy=True, css=[C_3D],
+pages['paint-protection-film'] = page('paint-protection-film', legacy=True, css=[C_3D, f'em-ppf-cinema.css?v={V}'],
     title='Paint Protection Film (PPF) in Richmond &amp; Houston, TX | EM Tinting',
     desc='HITEK clear paint protection film in Richmond and Houston, TX. Full Front from $1,600, Track Package from $1,900, Full Body from $6,000. See coverage in 3D and book online.',
     trail=[('/', 'Home'), ('/paint-protection-film', 'Paint Protection Film')], og_img=img(1540, 1600), body=ppf_body,
     schema=[service_ld('Paint protection film installation', 'Paint protection film', SITE + '/paint-protection-film', 'Clear HITEK paint protection film: Partial Front, Full Front, Track Package and Full Body coverage.'),
-            {'@type': 'FAQPage', 'mainEntity': ppf_faq}],
-    scripts=S_3D)
+            {'@type': 'FAQPage', 'mainEntity': ppf_faq},
+            {'@type': 'VideoObject', 'name': 'HiTEK PPF installation demonstration', 'description': 'Real-time 3D demonstration of clear paint protection film being applied for Partial Front, Full Front, Track Package and Full Body coverage.', 'thumbnailUrl': SITE + '/' + RENDER, 'uploadDate': '2026-12-03', 'embedUrl': SITE + '/paint-protection-film#ppf-cinema'}],
+    scripts=S_3D + f'\n<script src="em-ppf-cinema-boot.js?v={V}" defer></script>')
 
 # ---------------------------------------------------------------------------- colored PPF
 color_body = phero([('/', 'Home'), ('/paint-protection-film', 'Paint Protection Film'), ('/colored-ppf', 'Colored PPF')], 'Colored PPF &middot; 360&deg; configurator',
