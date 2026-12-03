@@ -315,10 +315,12 @@ export async function createCinema(opts) {
     else if (mats.some(m => anyMatch(matName(m), glassMats))) glass.push(o);
     if (/MirrorColor/.test(o.name)) mirrorMeshes.push(o);
     mats.forEach(m => { if (m.isMeshStandardMaterial) m.envMapIntensity = anyMatch(matName(m), bodyMats) ? 1.0 : 0.9; });
+    // mirror glass reflected the overhead softbox as a hard white square; soften it
+    mats.forEach(m => { if (m.isMeshStandardMaterial && /^mirror$/i.test(matName(m))) { m.envMapIntensity = 0.25; m.roughness = Math.max(m.roughness, 0.18); } });
   });
   if (!body.length) throw new Error('No body paint meshes');
   // tinted, non-refractive glass (fast on phones, reads as dark privacy glass in the studio)
-  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x06080b, roughness: 0.02, metalness: 0, transparent: true, opacity: 0.55, envMapIntensity: 1.6, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x06080b, roughness: 0.1, metalness: 0, specularIntensity: 0.12, transparent: true, opacity: 0.55, envMapIntensity: 0.75, side: THREE.DoubleSide, depthWrite: false });
   glass.forEach(g => { g.material = glassMat; g.castShadow = false; g.renderOrder = 1; });
 
   // layout measurements (same rules as the configurator)
