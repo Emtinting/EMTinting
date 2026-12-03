@@ -192,7 +192,7 @@
     select(0); picker.hidden = false;
   }
   var comparison = doc.getElementById('compare');
-  if (comparison) {
+  if (comparison && comparison.tagName === 'DETAILS') {
     if (location.hash === '#compare') comparison.open = true;
     doc.addEventListener('click', function (e) {
       var a = e.target.closest('a[href="#compare"]');

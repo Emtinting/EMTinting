@@ -1,0 +1,84 @@
+/* EM Tinting: "Compare our window tint films" (window tint page) */
+.tcx{--tcx-line:rgba(255,255,255,.1)}
+.tcx-head{max-width:720px;margin-bottom:clamp(24px,3vw,36px)}
+.tcx-head p{color:var(--emx-mute,#9a9ca3);margin-top:12px;font-size:clamp(15px,1.5vw,17px);line-height:1.6}
+.tcx-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tcx-tab{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:86px;padding:16px 16px 14px;border-radius:16px;border:1px solid var(--tcx-line);background:var(--emx-panel,#0c0c0f);color:#fff;font:inherit;text-align:left;cursor:pointer;transition:border-color .25s,background .25s,transform .25s}
+.tcx-tab:hover{border-color:rgba(226,26,34,.55)}
+.tcx-tab:focus-visible{outline:2px solid var(--emx-red-hi,#ff3b44);outline-offset:2px}
+.tcx-tab small{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--emx-mute,#9a9ca3)}
+.tcx-tab b{font-size:clamp(15px,1.7vw,19px);font-weight:800;line-height:1.2}
+.tcx-tab span{font-size:13px;color:var(--emx-mute,#9a9ca3)}
+.tcx-tab[aria-selected=true]{background:linear-gradient(160deg,#1c0507,#0c0c0f 70%);border-color:var(--emx-red,#e21a22);box-shadow:0 14px 40px -22px rgba(226,26,34,.9)}
+.tcx-tab[aria-selected=true] small{color:var(--emx-red-hi,#ff3b44)}
+.tcx-pop{position:absolute;top:-9px;right:12px;padding:3px 9px;border-radius:999px;background:var(--emx-red,#e21a22);color:#fff;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.tcx-card{border-radius:22px;border:1px solid var(--tcx-line);background:var(--emx-panel,#0c0c0f);padding:clamp(20px,3.4vw,40px)}
+.tcx-card[hidden]{display:none}
+.tcx-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;padding-bottom:18px;border-bottom:1px solid var(--tcx-line)}
+.tcx-top h3{font-size:clamp(24px,3vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.tcx-price{display:flex;align-items:baseline;gap:10px;font-weight:800;font-size:clamp(18px,2vw,22px)}
+.tcx-price i{font-style:normal;letter-spacing:.06em;color:var(--emx-red-hi,#ff3b44)}
+.tcx-price i u{text-decoration:none;color:rgba(255,255,255,.22)}
+.tcx-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(22px,4vw,52px);padding-top:22px}
+.tcx-stat{margin-bottom:18px}
+.tcx-stat p{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--emx-mute,#9a9ca3);margin-bottom:8px}
+.tcx-stat p b{color:#fff;font-size:15px}
+.tcx-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.tcx-bar i{display:block;height:100%;width:var(--v);border-radius:inherit;background:linear-gradient(90deg,#8d0b10,var(--emx-red,#e21a22) 60%,var(--emx-red-hi,#ff3b44));transform-origin:left;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.tcx-bar.is-grey i{background:linear-gradient(90deg,#5b5b62,#c9c9cf)}
+.tcx-card:not(.is-in) .tcx-bar i{transform:scaleX(0)}
+.tcx-label{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--emx-mute,#9a9ca3);margin:4px 0 10px}
+.tcx-shades{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.tcx-shades li{list-style:none;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid var(--tcx-line);font-size:13px;font-weight:700}
+.tcx-shades li::before{content:"";width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);background:linear-gradient(135deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),rgba(6,6,8,var(--a))}
+.tcx-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.tcx-tags li{list-style:none;padding:6px 12px;border-radius:999px;background:rgba(226,26,34,.1);border:1px solid rgba(226,26,34,.3);font-size:13px;font-weight:600}
+.tcx-best{font-size:15px;line-height:1.6;color:#e7e7ea;margin-bottom:22px}
+.tcx-best b{color:#fff}
+.tcx-cta{display:flex;flex-wrap:wrap;gap:10px}
+.tcx-cta a{flex:1 1 180px;justify-content:center;text-align:center}
+.tcx-warranty{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--emx-mute,#9a9ca3)}
+.tcx-warranty::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--emx-red,#e21a22)}
+.tcx-note{margin-top:14px;font-size:12.5px;line-height:1.55;color:var(--emx-mute,#9a9ca3)}
+.tcx-extra{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.tcx-extra article{display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:18px;border:1px solid var(--tcx-line);background:var(--emx-panel,#0c0c0f)}
+.tcx-extra h3{font-size:17px;font-weight:800}
+.tcx-extra p{font-size:14px;line-height:1.55;color:var(--emx-mute,#9a9ca3)}
+.tcx-extra a{margin-top:auto;align-self:flex-start}
+.tcx-faq details{border-bottom:1px solid var(--tcx-line)}
+.tcx-faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;padding:18px 0;font-weight:700;font-size:16px}
+.tcx-faq summary::-webkit-details-marker{display:none}
+.tcx-faq summary::after{content:"+";color:var(--emx-red-hi,#ff3b44);font-size:20px;line-height:1}
+.tcx-faq details[open] summary::after{content:"\2212"}
+.tcx-faq details>div{padding:0 0 18px;color:var(--emx-mute,#9a9ca3);line-height:1.65;font-size:15px}
+.tcx-faq details>div a{color:#fff;text-decoration:underline}
+@media (max-width:760px){
+  .tcx-tabs{gap:8px}
+  .tcx-tab{min-height:74px;padding:13px 10px 11px;border-radius:14px}
+  .tcx-tab small{font-size:9.5px;letter-spacing:.1em}
+  .tcx-tab b{font-size:14px}
+  .tcx-tab span{font-size:12px}
+  .tcx-pop{right:6px;font-size:8.5px;padding:2px 7px}
+  .tcx-grid,.tcx-extra{grid-template-columns:1fr}
+  .tcx-grid{gap:4px}
+}
+@media (prefers-reduced-motion:reduce){.tcx-bar i{transition:none}}
+/* neutralise legacy element styles inside the widget */
+.tcx h3,.tcx p,.tcx ul{margin:0}
+.tcx ul{padding:0}
+.tcx .tcx-pop{white-space:nowrap}
+.tcx .tcx-stat p{margin:0 0 8px}
+.tcx .tcx-label{margin:6px 0 10px}
+.tcx .tcx-shades,.tcx .tcx-tags{margin-bottom:22px}
+.tcx .tcx-best{margin-bottom:24px}
+.tcx .tcx-warranty{margin-top:14px}
+.tcx .tcx-note{margin:14px 0 0}
+.tcx .tcx-head p:not(.emx-eyebrow){margin-top:12px}
+.tcx .tcx-top h3{margin:0}
+.tcx-extra article{gap:10px}
+@media (max-width:760px){
+  .tcx-pop-long{display:none}
+  .tcx .tcx-pop{font-size:9px;padding:2px 8px;right:8px}
+  .tcx-top{flex-direction:column;align-items:flex-start}
+  .tcx .tcx-grid>div:first-child{margin-bottom:10px}
+}
