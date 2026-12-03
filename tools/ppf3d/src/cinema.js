@@ -505,7 +505,9 @@ export async function createCinema(opts) {
   composer.addPass(grade);
 
   // camera shots: az from the nose (+X) toward the car's left (+Z), polar from straight up
-  const mc = mirrorMeshes.filter(m => centerOf(m).z > 0).map(centerOf)[0] || new THREE.Vector3(L * 0.12, H * 0.72, W2 * 0.95);
+  const mc = mirrorMeshes.filter(m => centerOf(m).z > 0).map(centerOf)[0]
+    || (config.mirror ? new THREE.Vector3(box.min.x + L * (config.mirror.u[0] + config.mirror.u[1]) / 2, H * (config.mirror.v[0] + config.mirror.v[1]) / 2, W2 * 0.93)
+      : new THREE.Vector3(L * 0.12, H * 0.72, W2 * 0.95));
   const SHOTS = {
     intro: { az: -38, polar: 84, d: 11.5, tg: [L * 0.05, H * 0.45, 0], fov: 26 },
     bumper: { az: 26, polar: 77, d: 4.9, tg: [L * 0.36, H * 0.36, 0], fov: 32 },
