@@ -1,6 +1,7 @@
 /**
  * EM Tinting website sales assistant - Cloudflare Worker.
  *
+ * GET  /health -> { ok, ready }   (ready = API key configured; the site only shows the chat when ready)
  * POST /chat  { messages: [{role:'user'|'assistant', content:string}, ...], page?: string }
  *   -> 200 { reply: string, lead: object|null }
  *
@@ -128,7 +129,7 @@ async function limited(req, env) {
 function cors(origin, env) {
   const allowed = (env.ALLOWED_ORIGINS || 'https://emtinting.com,https://www.emtinting.com').split(',').map(s => s.trim());
   const ok = allowed.includes(origin);
-  return { ok, headers: { 'Access-Control-Allow-Origin': ok ? origin : allowed[0], 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' } };
+  return { ok, headers: { 'Access-Control-Allow-Origin': ok ? origin : allowed[0], 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' } };
 }
 const json = (body, status, headers) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
 
@@ -173,6 +174,7 @@ export default {
     const url = new URL(req.url);
     const { ok, headers } = cors(req.headers.get('Origin') || '', env);
     if (req.method === 'OPTIONS') return new Response(null, { status: ok ? 204 : 403, headers });
+    if (url.pathname === '/health' && req.method === 'GET') return json({ ok: true, ready: Boolean(env.ANTHROPIC_API_KEY) }, ok ? 200 : 403, headers);
     if (url.pathname !== '/chat' || req.method !== 'POST') return json({ error: 'not found' }, 404, headers);
     if (!ok) return json({ error: 'origin not allowed' }, 403, headers);
     if (!env.ANTHROPIC_API_KEY) return json({ error: 'assistant not configured' }, 503, headers);

@@ -26,6 +26,18 @@
     return v;
   }
 
+  // only show the chat once the Worker reports it is configured (cached per visit)
+  var READY = 'em_chat_ready', cached = null;
+  try { cached = sessionStorage.getItem(READY); } catch (e) { /* ignore */ }
+  if (cached === '1') build();
+  else if (cached !== '0') {
+    fetch(URL_.replace(/\/$/, '') + '/health').then(function (r) { return r.json(); }).then(function (d) {
+      try { sessionStorage.setItem(READY, d && d.ready ? '1' : '0'); } catch (e) { /* ignore */ }
+      if (d && d.ready) build();
+    }).catch(function () { /* stay hidden */ });
+  }
+
+  function build() {
   var root = doc.createElement('div');
   root.id = 'emx-chat';
   root.innerHTML =
@@ -115,4 +127,5 @@
     new IntersectionObserver(function (es) { root.classList.toggle('is-quote', es[0].isIntersecting); }).observe(quote);
   }
   if (state.open) setOpen(true);
+  }
 })();
