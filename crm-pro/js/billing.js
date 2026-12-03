@@ -252,7 +252,7 @@ export function openInvoice(bookingId) {
     if (v.ls.some(l => !l.description)) throw new Error('Every line needs a description.');
     const keep = new Set();
     for (const l of v.ls) {
-      const row = { booking_id: b.id, description: l.description, quantity: l.quantity, unit_price: l.unit_price, line_total: Math.round(l.quantity * l.unit_price * 100) / 100, sort_order: l.sort_order };
+      const row = { booking_id: b.id, description: l.description, quantity: l.quantity, unit_price: l.unit_price, sort_order: l.sort_order }; // line_total is computed by the database
       const saved = l.id ? await update('booking_services', l.id, row) : await insert('booking_services', row); keep.add(saved.id);
     }
     for (const old of servicesFor(b.id)) if (!keep.has(old.id)) await remove('booking_services', old.id);
@@ -380,7 +380,7 @@ export function newInvoiceSheet({ customerId = null } = {}) {
     const b = await insert('bookings', { customer_id, appointment_date: f.date, appointment_time: String(settings().appointment_time || '18:00:00').slice(0, 8), status: 'completed', source: 'crm',
       service: v.ls.map(l => l.description).join(', ').slice(0, 240), quoted_price: v.total, subtotal_amount: v.sub, discount_amount: v.disc, tax_rate: v.rate, tax_exempt: v.exempt, total_amount: v.total,
       notes: [INVOICE_ONLY, f.what && `For: ${f.what.trim()}`, f.note && f.note.trim()].filter(Boolean).join('\n') });
-    for (const l of v.ls) await insert('booking_services', { booking_id: b.id, description: l.description, quantity: l.quantity, unit_price: l.unit_price, line_total: r2(l.quantity * l.unit_price), sort_order: l.sort_order });
+    for (const l of v.ls) await insert('booking_services', { booking_id: b.id, description: l.description, quantity: l.quantity, unit_price: l.unit_price, sort_order: l.sort_order });
     await logActivity('invoice', `Invoice ${invoiceNo(b)} created for ${money(v.total, true)}`, { booking_id: b.id, customer_id });
     return b;
   };
