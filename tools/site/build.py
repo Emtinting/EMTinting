@@ -18,7 +18,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEG = (ROOT / 'tools/site/legacy/index-97434b7.html').read_text()
 SITE = 'https://emtinting.com'
-V = '20261203-7'          # cache-buster for the new shell files
+V = '20261203-8'          # cache-buster for the new shell files
+# Conversion tracking IDs (not secret). Leave blank to keep tracking off.
+TRACK = {'ga4': '', 'ads': '', 'adsLead': '', 'adsBook': '', 'adsCall': '', 'pixel': ''}
+TRACK_JSON = json.dumps(TRACK, separators=(',', ':'))
 PHONE, PHONE_HREF, EMAIL = '346-804-9135', 'tel:+13468049135', 'emtinting@yahoo.com'
 SMS = 'sms:+13468049135?body=Hi%20EM%20Tinting%2C%20I%27d%20like%20a%20quote.'
 IG = 'https://www.instagram.com/em_tinting/'
@@ -103,7 +106,7 @@ MENUS = [
         ('/window-tint', 'Window Tint & Films', 'HITEK Carbon, Ceramic IR and Ceramic Plus. Prices, specs and heat rejection.', img(8505)),
         ('/window-tint#tint-simulator', 'Tint Shade Simulator', 'Preview 5% to 70% shades on a real BMW M3 before you book.', 'media/red-bmw-m3.webp'),
         ('/ceramic-window-tint.html', 'Ceramic Window Tint', 'How ceramic film handles Texas heat, compared to carbon.', img(8605)),
-    ], ('Serving <a href="/houston-tx-window-tinting.html">Houston</a> &amp; <a href="/richmond-tx-window-tinting.html">Richmond</a>, TX', '/window-tint#ppf-3d', 'Tint every window in 3D &rarr;')),
+    ], ('Serving <a href="/richmond-tx-window-tinting.html">Richmond</a>, <a href="/sugar-land-tx-window-tinting.html">Sugar Land</a>, <a href="/katy-tx-window-tinting.html">Katy</a> &amp; <a href="/houston-tx-window-tinting.html">Houston</a>', '/window-tint#ppf-3d', 'Tint every window in 3D &rarr;')),
     ('protect', 'Paint Protection', [
         ('/paint-protection-film', 'Paint Protection Film', 'Clear HITEK PPF: Full Front, Track and Full Body coverage.', img(1540)),
         ('/colored-ppf', 'Colored PPF', '360&deg; color configurator in gloss, satin and matte.', RENDER),
@@ -122,7 +125,7 @@ def header(slug):
     items = []
     for key, label, entries, foot in MENUS:
         cur = any(is_cur(h, slug) and '#' not in h for h, *_ in entries) or (key == 'protect' and slug == 'paint-correction') \
-            or (key == 'tint' and slug in ('ceramic-window-tint', 'houston-tx-window-tinting', 'richmond-tx-window-tinting'))
+            or (key == 'tint' and slug in ('ceramic-window-tint', 'houston-tx-window-tinting', 'richmond-tx-window-tinting', 'katy-tx-window-tinting', 'sugar-land-tx-window-tinting'))
         cards = ''.join(
             f'<a href="{h}"{" aria-current=page" if is_cur(h, slug) and "#" not in h else ""}><span class="emx-thumb" style="background-image:url(\'{"/" + t if not t.startswith("http") else t}\')"></span><b>{n}</b><small>{d}</small></a>'
             for h, n, d, t in entries)
@@ -145,7 +148,7 @@ def header(slug):
     return f'''<a class="emx-skip" href="#main">Skip to content</a>
 <header class="emx-header">
 <div class="emx-bar">
-<a class="emx-brand" href="/" aria-label="EM Tinting home"><b>EM</b><small>TINTING</small></a>
+<a class="emx-brand" href="/" aria-label="EM Tinting home"><img src="media/em-logo-white.webp" width="594" height="400" alt="EM Tinting"></a>
 <nav class="emx-nav" aria-label="Main"><ul>{''.join(items)}</ul></nav>
 <div class="emx-actions"><a class="emx-phone" href="{PHONE_HREF}">{PHONE}</a><a class="emx-btn-ghost" href="/booking#book">Request a Quote</a><a class="emx-btn" href="/booking#book">Book Now</a>
 <button type="button" class="emx-burger" aria-expanded="false" aria-controls="emx-mobile" aria-label="Open menu"><span></span><span></span></button></div>
@@ -160,11 +163,11 @@ def header(slug):
 
 FOOTER = f'''<footer class="emx-footer">
 <div class="emx-container">
-<div><a class="emx-brand" href="/" aria-label="EM Tinting home"><b>EM</b><small>TINTING</small></a>
+<div><a class="emx-brand" href="/" aria-label="EM Tinting home"><img src="media/em-logo-white.webp" width="594" height="400" alt="EM Tinting"></a>
 <p>Automotive window tint, paint protection film, ceramic coating and paint correction for drivers in Houston and Richmond, Texas.</p>
 <span class="emx-hitek">FILM BY <b>HITEK</b></span></div>
 <div><h2>Services</h2><ul><li><a href="/window-tint">Window Tint</a></li><li><a href="/paint-protection-film">Paint Protection Film</a></li><li><a href="/colored-ppf">Colored PPF</a></li><li><a href="/ceramic-coating">Ceramic Coating</a></li><li><a href="/paint-correction">Paint Correction</a></li><li><a href="/ceramic-window-tint.html">Ceramic Window Tint</a></li></ul></div>
-<div><h2>Company</h2><ul><li><a href="/about">About &amp; Warranty</a></li><li><a href="/gallery">Gallery</a></li><li><a href="/contact">Contact</a></li><li><a href="/booking#book">Book an Appointment</a></li><li><a href="/houston-tx-window-tinting.html">Window Tinting Houston, TX</a></li><li><a href="/richmond-tx-window-tinting.html">Window Tinting Richmond, TX</a></li></ul></div>
+<div><h2>Company</h2><ul><li><a href="/about">About &amp; Warranty</a></li><li><a href="/gallery">Gallery</a></li><li><a href="/contact">Contact</a></li><li><a href="/booking#book">Book an Appointment</a></li><li><a href="/houston-tx-window-tinting.html">Window Tinting Houston, TX</a></li><li><a href="/richmond-tx-window-tinting.html">Window Tinting Richmond, TX</a></li><li><a href="/sugar-land-tx-window-tinting.html">Window Tinting Sugar Land, TX</a></li><li><a href="/katy-tx-window-tinting.html">Window Tinting Katy, TX</a></li></ul></div>
 <div><h2>Visit</h2><ul><li><a href="{PHONE_HREF}">Call {PHONE}</a></li><li><a href="{SMS}">Text for a quote</a></li><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li><a href="{IG}" target="_blank" rel="noopener noreferrer">Instagram @em_tinting</a></li><li><span>Mon&ndash;Sat appointments at 6:00 PM</span></li></ul></div>
 <div class="emx-footer-bottom"><span>&copy; 2026 EM Tinting &middot; Houston &amp; Richmond, Texas</span><span>HITEK is a trademark of its respective owner.</span></div>
 </div>
@@ -176,8 +179,10 @@ BUSINESS = {
     'telephone': '+1-346-804-9135', 'email': EMAIL, 'sameAs': [IG],
     'image': SITE + '/' + img(1549, 1600),
     'areaServed': [{'@type': 'City', 'name': 'Houston', 'containedInPlace': {'@type': 'State', 'name': 'Texas'}},
-                   {'@type': 'City', 'name': 'Richmond', 'containedInPlace': {'@type': 'State', 'name': 'Texas'}}],
-    'description': 'Professional automotive window tint, paint protection film, colored PPF, ceramic coating and paint correction in Houston and Richmond, Texas.',
+                   {'@type': 'City', 'name': 'Richmond', 'containedInPlace': {'@type': 'State', 'name': 'Texas'}},
+                   {'@type': 'City', 'name': 'Sugar Land', 'containedInPlace': {'@type': 'State', 'name': 'Texas'}},
+                   {'@type': 'City', 'name': 'Katy', 'containedInPlace': {'@type': 'State', 'name': 'Texas'}}],
+    'description': 'Professional automotive window tint, paint protection film, colored PPF, ceramic coating and paint correction for Richmond, Sugar Land, Katy and Houston, Texas.',
     'openingHours': ['Mo-Sa 18:00-18:30'], 'priceRange': '$$',
     'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'Window tint and paint protection', 'itemListElement': [
         {'@type': 'Offer', 'itemOffered': {'@type': 'Service', 'name': n}, 'priceSpecification': {'@type': 'PriceSpecification', 'minPrice': p, 'priceCurrency': 'USD'}}
@@ -189,7 +194,7 @@ BUSINESS = {
 def service_ld(name, stype, url, desc):
     return {'@type': 'Service', 'name': name, 'serviceType': stype, 'url': url, 'description': desc,
             'provider': {'@id': SITE + '/#business'},
-            'areaServed': [{'@type': 'City', 'name': 'Houston'}, {'@type': 'City', 'name': 'Richmond'}]}
+            'areaServed': [{'@type': 'City', 'name': n} for n in ('Richmond', 'Sugar Land', 'Katy', 'Houston')]}
 
 
 def crumbs_ld(trail):
@@ -212,8 +217,38 @@ else if(h){var m={'#book':'/booking#book','#booking':'/booking#book','#film':'/w
 if(to)l.replace(to)})();</script>'''
 
 
+# ---------------------------------------------------------------------------- entrance animation (home page, once per visit)
+INTRO_CSS = '''<style id="em-intro-css">
+#em-intro{position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;display:grid;place-items:center;cursor:pointer;animation:ei-out .6s cubic-bezier(.7,0,.3,1) 2.05s forwards}
+#em-intro .ei-hl{position:absolute;top:63%;width:clamp(70px,11vw,150px);height:clamp(70px,11vw,150px);margin:calc(clamp(70px,11vw,150px)/-2) 0 0 calc(clamp(70px,11vw,150px)/-2);border-radius:50%;opacity:0;
+  background:radial-gradient(circle,#fff 0 9%,rgba(232,242,255,.95) 15%,rgba(190,215,255,.45) 32%,rgba(120,160,255,.12) 52%,transparent 70%);filter:blur(.4px);animation:ei-on 1.9s ease-out .15s forwards}
+#em-intro .ei-hl.l{left:calc(50% - clamp(120px,20vw,300px))}#em-intro .ei-hl.r{left:calc(50% + clamp(120px,20vw,300px));animation-delay:.27s}
+#em-intro .ei-hl::after{content:"";position:absolute;left:50%;top:50%;width:520%;height:6%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(215,230,255,.85),rgba(150,185,255,.25) 55%,transparent);opacity:.8}
+#em-intro .ei-streak{position:absolute;left:0;right:0;top:63%;height:2px;margin-top:-1px;background:linear-gradient(90deg,transparent,rgba(190,210,255,.0) 8%,rgba(220,232,255,.75) 50%,rgba(190,210,255,0) 92%,transparent);transform:scaleX(0);opacity:0;animation:ei-streak 1.4s cubic-bezier(.2,.8,.2,1) .55s forwards}
+#em-intro .ei-glow{position:absolute;left:50%;top:63%;width:140vmax;height:60vmax;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(226,26,34,.18),transparent 70%);opacity:0;animation:ei-fade 1.2s ease .8s forwards}
+#em-intro .ei-logo{position:relative;width:clamp(170px,26vw,300px);margin-top:-12vh;opacity:0;filter:blur(10px);transform:scale(.96);animation:ei-logo 1s cubic-bezier(.2,.8,.2,1) .7s forwards;
+  -webkit-mask:linear-gradient(100deg,#000 40%,rgba(0,0,0,.35) 50%,#000 60%) 120% 0/300% 100%;mask:linear-gradient(100deg,#000 40%,rgba(0,0,0,.35) 50%,#000 60%) 120% 0/300% 100%}
+#em-intro .ei-logo img{display:block;width:100%;height:auto}
+#em-intro .ei-logo::after{content:"";position:absolute;left:0;right:0;bottom:-18px;height:2px;margin:auto;width:0;background:#e21a22;box-shadow:0 0 18px #e21a22;animation:ei-line .7s cubic-bezier(.2,.8,.2,1) 1.25s forwards}
+#em-intro .ei-skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.04);color:#bbb;font:600 12px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+@keyframes ei-on{0%{opacity:0;transform:scale(.6)}8%{opacity:.9}12%{opacity:.25}20%{opacity:1;transform:scale(1)}100%{opacity:1;transform:scale(1.04)}}
+@keyframes ei-streak{0%{opacity:0;transform:scaleX(0)}30%{opacity:1}100%{opacity:.55;transform:scaleX(1)}}
+@keyframes ei-fade{to{opacity:1}}
+@keyframes ei-logo{0%{opacity:0;filter:blur(10px);transform:scale(.96);-webkit-mask-position:120% 0;mask-position:120% 0}60%{opacity:1;filter:blur(0)}100%{opacity:1;filter:blur(0);transform:scale(1);-webkit-mask-position:-20% 0;mask-position:-20% 0}}
+@keyframes ei-line{to{width:62%}}
+@keyframes ei-out{to{opacity:0;transform:scale(1.04);visibility:hidden}}
+html.ei-on,html.ei-on body{overflow:hidden}
+</style>'''
+INTRO_JS = '''<script>(function(){var d=document,h=d.documentElement,k='em_intro_seen';try{if(sessionStorage.getItem(k)||matchMedia('(prefers-reduced-motion: reduce)').matches||/bot|crawl|spider|lighthouse/i.test(navigator.userAgent))return;sessionStorage.setItem(k,'1')}catch(e){return}
+var el=d.createElement('div');el.id='em-intro';el.setAttribute('role','presentation');
+el.innerHTML='<div class="ei-glow"></div><div class="ei-streak"></div><div class="ei-hl l"></div><div class="ei-hl r"></div><div class="ei-logo"><img src="media/em-logo-white.webp" width="594" height="400" alt=""></div><button type="button" class="ei-skip">Skip</button>';
+h.classList.add('ei-on');d.body.insertBefore(el,d.body.firstChild);
+var done=function(){if(!el.parentNode)return;h.classList.remove('ei-on');el.parentNode.removeChild(el)};
+el.addEventListener('click',done);addEventListener('keydown',done,{once:true});el.addEventListener('animationend',function(e){if(e.target===el)done()});setTimeout(done,3200)})();</script>'''
+
+
 def page(slug, *, title, desc, body, trail=None, schema=(), legacy=False, css=(), scripts='', og_img=None,
-         redirect=False, body_class='', path=None, index=True):
+         redirect=False, body_class='', path=None, index=True, intro=False):
     path = path if path is not None else ('/' if slug == 'index' else '/' + slug)
     url = SITE + path
     og_img = SITE + '/' + (og_img or img(1549, 1600))
@@ -251,9 +286,13 @@ def page(slug, *, title, desc, body, trail=None, schema=(), legacy=False, css=()
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
 {head_legacy}{extra_css}
 <link rel="stylesheet" href="em-site.css?v={V}">
+{INTRO_CSS if intro else ""}
+<script>window.EM_TRACK={TRACK_JSON}</script>
+<script src="em-track.js?v={V}" defer></script>
 <script type="application/ld+json">{ld}</script>
 </head>
 <body class="emx emx-page-{slug}{(' ' + body_class) if body_class else ''}">
+{INTRO_JS if intro else ""}
 {header(slug)}
 <main id="main">
 {body}
@@ -288,12 +327,13 @@ def cta(h2='Ready when <em>you</em> are.', lead='Tell us your vehicle and what y
 </div></section>'''
 
 
-LOCAL = f'''<section class="emx-section"><div class="emx-container"><div class="emx-head-row" data-reveal><div><p class="emx-eyebrow">Local window tinting</p><h2 class="emx-h2">Richmond &amp; Houston, TX</h2></div>
-<p class="emx-lead">Automotive window tint, HITEK carbon and ceramic film, windshield film and paint protection film for drivers throughout Richmond and Houston.</p></div>
-<div class="emx-grid-3">
+LOCAL = f'''<section class="emx-section"><div class="emx-container"><div class="emx-head-row" data-reveal><div><p class="emx-eyebrow">Local window tinting</p><h2 class="emx-h2">Richmond, Sugar Land, Katy &amp; Houston</h2></div>
+<p class="emx-lead">HITEK carbon and <a href="/ceramic-window-tint.html">ceramic window tint</a>, windshield film and paint protection film, installed at our Richmond, TX shop.</p></div>
+<div class="emx-grid-2">
 <a class="emx-tile emx-contact-card" href="/richmond-tx-window-tinting.html" data-reveal><span>Richmond, TX</span><b>Window tinting in Richmond &rarr;</b></a>
-<a class="emx-tile emx-contact-card" href="/houston-tx-window-tinting.html" data-reveal data-reveal-delay="1"><span>Houston, TX</span><b>Window tinting in Houston &rarr;</b></a>
-<a class="emx-tile emx-contact-card" href="/ceramic-window-tint.html" data-reveal data-reveal-delay="2"><span>Ceramic film</span><b>Ceramic window tint options &rarr;</b></a>
+<a class="emx-tile emx-contact-card" href="/sugar-land-tx-window-tinting.html" data-reveal data-reveal-delay="1"><span>Sugar Land, TX</span><b>Window tinting in Sugar Land &rarr;</b></a>
+<a class="emx-tile emx-contact-card" href="/katy-tx-window-tinting.html" data-reveal data-reveal-delay="2"><span>Katy, TX</span><b>Window tinting in Katy &rarr;</b></a>
+<a class="emx-tile emx-contact-card" href="/houston-tx-window-tinting.html" data-reveal data-reveal-delay="3"><span>Houston, TX</span><b>Window tinting in Houston &rarr;</b></a>
 </div></div></section>'''
 
 S_SIM = f'<script src="em-tint-simulator.js?v={V}" defer></script>'
@@ -363,7 +403,7 @@ home_body = f'''<section class="emx-hero">
 {LOCAL}
 {cta('Your car. <em>Protected.</em>')}'''
 
-pages['index'] = page('index', redirect=True,
+pages['index'] = page('index', redirect=True, intro=True,
     title='EM Tinting | Window Tint &amp; PPF in Richmond &amp; Houston, TX',
     desc='Premium automotive window tint, paint protection film, colored PPF and ceramic coating in Richmond and Houston, TX. HITEK films, 3D configurator and online booking.',
     body=home_body, og_img=img(1549, 1600))
@@ -674,6 +714,8 @@ def wrap_local(fname):
     prose = ''.join(f'<div data-reveal>{p}</div>' for p in panels)
     prose = prose.replace('href="/#book"', 'href="/booking#book"').replace('<a href="/">EM Tinting homepage</a>', '<a href="/">EM Tinting homepage</a> &middot; <a href="/window-tint">Window tint packages</a>')
     prose = re.sub(r'(<h2>Explore Our Window Tint Services</h2>)([\s\S]*)', lambda m: m.group(1) + '<p>' + m.group(2).replace('</a><a', '</a> &middot; <a') + '</p>', prose)
+    prose = prose.replace('EM Tinting serves Houston and Richmond, Texas.', 'EM Tinting serves Richmond, Sugar Land, Katy and Houston, Texas, with appointments at our Richmond shop.')
+    prose = prose.replace('<a href="/houston-tx-window-tinting.html">Houston window tinting</a>', '<a href="/houston-tx-window-tinting.html">Houston window tinting</a> &middot; <a href="/sugar-land-tx-window-tinting.html">Sugar Land window tinting</a> &middot; <a href="/katy-tx-window-tinting.html">Katy window tinting</a>')
     slug = fname[:-5]
     name = h1
     body = phero([('/', 'Home'), ('/window-tint', 'Window Tint'), ('/' + fname, name)], 'EM Tinting &middot; Houston &amp; Richmond, TX', h1, intro,
@@ -687,7 +729,85 @@ def wrap_local(fname):
 for f in ['houston-tx-window-tinting.html', 'richmond-tx-window-tinting.html', 'ceramic-window-tint.html']:
     pages[f[:-5]] = wrap_local(f)
 
+# ---------------------------------------------------------------------------- instant quote section
+def quote_section(service='', h2='Your price in <em>30 seconds.</em>', lead='Choose a service and your vehicle to see your starting price instantly. Send it to yourself, or book a time right away.'):
+    return f'''<section id="quote" class="emx-section eq-wrap" aria-labelledby="eq-title"><div class="emx-container">
+<div class="tcx-head" data-reveal><p class="emx-eyebrow">Instant quote</p><h2 class="emx-h2" id="eq-title">{h2}</h2><p>{lead}</p></div>
+<div id="em-quote" data-service="{service}"><noscript><p><a class="emx-btn" href="/booking#book">Request a quote</a></p></noscript></div>
+</div></section>'''
+
+
+QUOTE_ON = {'index': '', 'window-tint': 'tint', 'paint-protection-film': 'ppf', 'colored-ppf': 'color', 'ceramic-coating': 'coating',
+            'paint-correction': 'correction', 'contact': '', 'houston-tx-window-tinting': 'tint', 'richmond-tx-window-tinting': 'tint',
+            'katy-tx-window-tinting': 'tint', 'sugar-land-tx-window-tinting': 'tint', 'ceramic-window-tint': 'tint'}
+
+
+def add_quote(slug, text):
+    if slug not in QUOTE_ON:
+        return text
+    sec = quote_section(QUOTE_ON[slug])
+    i = text.rfind('<section class="emx-cta">')
+    text = text[:i] + sec + '\n' + text[i:] if i > -1 else text.replace('</main>', sec + '\n</main>', 1)
+    text = text.replace(f'<link rel="stylesheet" href="em-site.css?v={V}">', f'<link rel="stylesheet" href="em-quote.css?v={V}">\n<link rel="stylesheet" href="em-site.css?v={V}">', 1)
+    return text.replace(f'<script src="em-site.js?v={V}"></script>', f'<script src="em-site.js?v={V}"></script>\n<script src="em-quote.js?v={V}" defer></script>', 1)
+
+
+# ---------------------------------------------------------------------------- city pages (Katy, Sugar Land)
+CITIES = {
+    'katy-tx-window-tinting': dict(
+        city='Katy', media=img(8505, 1600),
+        title='Window Tinting in Katy, TX | Ceramic Tint &amp; PPF | EM Tinting',
+        desc='Window tinting, ceramic tint and paint protection film for Katy, TX drivers. HITEK Carbon from $160, Ceramic IR from $300, Ceramic Plus from $450. Instant quote and online booking.',
+        intro='Katy drivers come to EM Tinting for HITEK window tint, clear and colored paint protection film, and ceramic coating. Pick your film, see your price instantly and book a shop appointment online.',
+        blocks=[
+            ('Ceramic tint for Katy commutes', 'Long drives on I-10 and the Grand Parkway put the sun on your side glass every morning and evening. HITEK Ceramic IR rejects up to 75% of infrared heat, and Ceramic Plus up to 90% at every shade, so you can stay cooler without going darker than you want.'),
+            ('Protect the paint from highway rock chips', 'Highway miles mean rock chips on the hood, bumper and mirrors. Clear paint protection film absorbs those hits before they reach your paint. Full Front coverage starts at $1,600 and our Track Package at $1,900.'),
+            ('Coming from Katy', 'All installs happen at our shop in Richmond, TX, a short drive from Katy on the Grand Parkway (SH-99). Choose your date and time online and we&rsquo;ll confirm everything by text.'),
+        ]),
+    'sugar-land-tx-window-tinting': dict(
+        city='Sugar Land', media=img(8605, 1600),
+        title='Window Tinting in Sugar Land, TX | Ceramic Tint &amp; PPF | EM Tinting',
+        desc='Window tinting, ceramic tint and paint protection film for Sugar Land, TX drivers. HITEK Carbon from $160, Ceramic IR from $300, Ceramic Plus from $450. Instant quote and online booking.',
+        intro='Sugar Land drivers trust EM Tinting for HITEK window tint, paint protection film, colored PPF and ceramic coating, right next door in Richmond. See your price instantly and book online.',
+        blocks=[
+            ('Window tint for Sugar Land heat', 'Parking lots and stop-and-go traffic on US-59 / I-69 turn a car into an oven. Our HITEK ceramic films target infrared heat, the part of sunlight you feel on your skin, with up to 90% IR rejection on Ceramic Plus and 99% UV rejection on every film we carry.'),
+            ('Keep a new car looking new', 'Just picked up a new vehicle? Paint protection film on the high-impact areas keeps chips and scuffs off the paint, and a ceramic coating makes it easier to wash. Ask us to combine them in one visit.'),
+            ('Minutes from Sugar Land', 'Our shop is in neighboring Richmond, TX, just down US-59 / I-69 from Sugar Land. Book a shop appointment online and we&rsquo;ll confirm your time by text.'),
+        ]),
+}
+
+
+def city_page(slug, c):
+    fname = slug + '.html'
+    trail = [('/', 'Home'), ('/window-tint', 'Window Tint'), ('/' + fname, f'Window Tinting in {c["city"]}, TX')]
+    blocks = ''.join(f'<article class="emx-tile" data-reveal data-reveal-delay="{i}"><h3>{h}</h3><p>{p}</p></article>' for i, (h, p) in enumerate(c['blocks']))
+    faq = [(f'How much does window tint cost in {c["city"]}?', 'HITEK Carbon starts at $160, Ceramic IR at $300 and Ceramic Plus at $450. Your exact price depends on the vehicle and which windows you tint. Use the instant quote above to see yours.'),
+           ('Where is the appointment?', f'All work is done at our shop in Richmond, TX, close to {c["city"]}. You choose the date and time when you book online.'),
+           ('What tint is legal in Texas?', 'Texas requires the front side windows to let at least 25% of visible light through the glass and film combined. A clear UV film is allowed across the windshield, and tinted strips along the top are subject to placement limits. We&rsquo;ll help you choose legal shades.')]
+    faq_html = ''.join(f'<details><summary>{q}</summary><div>{a}</div></details>' for q, a in faq)
+    body = phero(trail, f'EM Tinting &middot; Serving {c["city"]}, TX', f'Window tinting in <em>{c["city"]}</em>, Texas.', c['intro'],
+                 media=c['media'], pos='center 60%', compact=True,
+                 actions=f'<a class="emx-btn emx-btn-lg" href="#quote">Get my instant quote</a><a class="emx-btn-ghost emx-btn-lg" href="{PHONE_HREF}">Call {PHONE}</a>') + f'''
+<section class="emx-section"><div class="emx-container"><div class="emx-grid-3">{blocks}</div></div></section>
+{TINT_COMPARE.replace('id="film"', 'id="films"').replace('<span id="compare"></span><span id="film-selector"></span>', '').replace('id="windshield-tint"', '')}
+<section class="emx-section tcx"><div class="emx-container" style="max-width:860px">
+<div class="tcx-head" data-reveal><p class="emx-eyebrow">{c["city"]} questions</p><h2 class="emx-h2">Before you <em>book</em></h2></div>
+<div class="tcx-faq">{faq_html}</div>
+<p style="margin-top:22px;color:var(--emx-mute)">Also serving <a href="/richmond-tx-window-tinting.html">Richmond</a>, <a href="/sugar-land-tx-window-tinting.html">Sugar Land</a>, <a href="/katy-tx-window-tinting.html">Katy</a> and <a href="/houston-tx-window-tinting.html">Houston</a>.</p>
+</div></section>
+{cta(f'Tint in {c["city"]}? <em>Let&rsquo;s book it.</em>')}'''
+    ld = service_ld(f'Window tinting in {c["city"]}, Texas', 'Automotive window tinting', SITE + '/' + fname, html.unescape(c['desc']))
+    ld['areaServed'] = [{'@type': 'City', 'name': c['city'], 'containedInPlace': {'@type': 'State', 'name': 'Texas'}}]
+    ld_faq = {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': html.unescape(re.sub('<[^>]+>', '', a))}} for q, a in faq]}
+    return page(slug, title=c['title'], desc=html.unescape(c['desc']), body=body, path='/' + fname, trail=trail, schema=[ld, ld_faq],
+                css=[f'em-tint-compare.css?v={V}'], scripts=f'<script src="em-tint-compare.js?v={V}" defer></script>')
+
+
+for slug, c in CITIES.items():
+    pages[slug] = city_page(slug, c)
+
 for slug, text in pages.items():
+    text = add_quote(slug, text)
     (ROOT / f'{slug}.html').write_text(text)
     print(f'{slug}.html', len(text) // 1024, 'KB')
 
@@ -695,7 +815,8 @@ for slug, text in pages.items():
 SM = [('/', '1.0', 'weekly'), ('/window-tint', '0.9', 'monthly'), ('/paint-protection-film', '0.9', 'monthly'), ('/colored-ppf', '0.8', 'monthly'),
       ('/ceramic-coating', '0.6', 'monthly'), ('/paint-correction', '0.6', 'monthly'), ('/gallery', '0.6', 'monthly'), ('/about', '0.5', 'yearly'),
       ('/contact', '0.7', 'yearly'), ('/booking', '0.8', 'monthly'), ('/richmond-tx-window-tinting.html', '0.7', 'monthly'),
-      ('/houston-tx-window-tinting.html', '0.7', 'monthly'), ('/ceramic-window-tint.html', '0.7', 'monthly')]
+      ('/houston-tx-window-tinting.html', '0.7', 'monthly'), ('/katy-tx-window-tinting.html', '0.7', 'monthly'),
+      ('/sugar-land-tx-window-tinting.html', '0.7', 'monthly'), ('/ceramic-window-tint.html', '0.7', 'monthly')]
 (ROOT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(
     f'  <url><loc>{SITE}{p}</loc><lastmod>2026-12-03</lastmod><changefreq>{c}</changefreq><priority>{pr}</priority></url>\n' for p, pr, c in SM) + '</urlset>\n')
 print('sitemap.xml', len(SM), 'urls')

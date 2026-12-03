@@ -111,6 +111,13 @@
       if (f.windshield != null && form.elements.windshield) form.elements.windshield.checked = !!f.windshield;
       if (f.tint_package != null && form.elements.tint_package) { form.elements.tint_package.value = f.tint_package; fire(form.elements.tint_package, 'change'); }
     }
+    // contact + vehicle details from the instant quote: fill only empty fields
+    var c = p.contact || {};
+    Object.keys(c).forEach(function (id) {
+      var el = doc.getElementById(id);
+      if (!el || !c[id] || el.value) return;
+      if (el.tagName === 'SELECT') setSelect(id, c[id]); else { el.value = c[id]; fire(el, 'input'); fire(el, 'change'); }
+    });
     if (p.notes) {
       var notes = doc.getElementById('ewNotes') || (form && form.elements.notes);
       if (notes) {
