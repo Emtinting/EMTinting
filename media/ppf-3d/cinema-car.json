@@ -1,0 +1,32 @@
+{
+  "name": "Porsche 911 GT3 (cinematic PPF demo)",
+  "model": "porsche-911-gt3.glb",
+  "lengthMeters": 4.573,
+  "keepSourcePaint": true,
+  "paint": { "color": "#b0060e", "roughness": 0.45 },
+  "bodyMaterials": ["EXT_Carpaint.004"],
+  "glassMaterials": ["/^EXT_Glass_Windows\\.001$/"],
+  "hide": ["/rim_blur/i", "/^DamageGlass/"],
+  "wheels": {
+    "fl": "/^A_Tyre_LF(\\.|_)?001/",
+    "fr": "/^A_Tyre_LF2/",
+    "rl": "/^Tyre_RR1/",
+    "rr": "/^Tyre_RR2/"
+  },
+  "panels": {
+    "hood": ["/^GEO_MotorHood_SUB0/"],
+    "doors": ["/^GEO_Door_[LR]_SUB0/"],
+    "frontBumper": ["/^GEO_Front_Bumper_SUB0/"],
+    "rearBumper": ["/^GEO_RearBumper_SUB0/"],
+    "other": ["/^GEO_Wing_SUB1/"]
+  },
+  "mirror": { "u": [0.535, 0.61], "v": [0.62, 0.78], "w": 0.89 },
+  "tuning": {
+    "partialCutFromFrontM": 0.9
+  },
+  "credit": {
+    "text": "3D model: “Porsche 911 GT3” by ChevroletSS, licensed CC BY 4.0; re-lit with an animated film layer by EM Tinting. Not affiliated with Porsche AG.",
+    "url": "https://sketchfab.com/3d-models/porsche-911-gt3-78d5c47ab2554c2592b7e499179a0792",
+    "license": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

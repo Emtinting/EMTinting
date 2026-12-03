@@ -69,7 +69,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-const CLASSIFY = /* glsl */`
+export const CLASSIFY = /* glsl */`
 uniform vec3 uMin; uniform vec3 uMax;       // car bounds (x = length axis, front = +x)
 uniform float uFA, uRA, uRU, uRV, uWheelV;  // axle positions, wheel radius (u and v units)
 uniform float uWS, uBelt, uCut, uDoorF, uDoorR, uRock, uHoodW;
