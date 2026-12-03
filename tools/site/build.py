@@ -11,6 +11,7 @@ unchanged; only the page around them is new.
 Run from the repo root:  python3 tools/site/build.py
 """
 import html
+import os
 import json
 import re
 from pathlib import Path
@@ -22,6 +23,10 @@ V = '20261203-8'          # cache-buster for the new shell files
 # Conversion tracking IDs (not secret). Leave blank to keep tracking off.
 TRACK = {'ga4': '', 'ads': '', 'adsLead': '', 'adsBook': '', 'adsCall': '', 'pixel': ''}
 TRACK_JSON = json.dumps(TRACK, separators=(',', ':'))
+# AI assistant: URL of the Cloudflare Worker (tools/assistant-worker). Leave blank to hide the chat button.
+ASSISTANT_URL = os.environ.get('EM_ASSISTANT_URL', '')
+ASSIST_HEAD = (f'<link rel="stylesheet" href="em-assistant.css?v={V}">\n<script>window.EM_ASSISTANT_URL={json.dumps(ASSISTANT_URL)}</script>\n'
+               f'<script src="em-assistant.js?v={V}" defer></script>') if ASSISTANT_URL else ''
 PHONE, PHONE_HREF, EMAIL = '346-804-9135', 'tel:+13468049135', 'emtinting@yahoo.com'
 SMS = 'sms:+13468049135?body=Hi%20EM%20Tinting%2C%20I%27d%20like%20a%20quote.'
 IG = 'https://www.instagram.com/em_tinting/'
@@ -289,6 +294,7 @@ def page(slug, *, title, desc, body, trail=None, schema=(), legacy=False, css=()
 {INTRO_CSS if intro else ""}
 <script>window.EM_TRACK={TRACK_JSON}</script>
 <script src="em-track.js?v={V}" defer></script>
+{ASSIST_HEAD}
 <script type="application/ld+json">{ld}</script>
 </head>
 <body class="emx emx-page-{slug}{(' ' + body_class) if body_class else ''}">
