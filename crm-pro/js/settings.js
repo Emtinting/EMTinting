@@ -50,7 +50,7 @@ export default {
 
         <section class="panel"><header><h3>Your data</h3></header>
           <p class="muted">Download a spreadsheet copy any time.</p>
-          <div class="row-actions"><button class="btn ghost" data-export="customers">${icon('users')}Customers CSV</button><button class="btn ghost" data-export="bookings">${icon('calendar')}Appointments CSV</button></div></section>
+          <div class="row-actions"><button class="btn ghost" data-export="customers">${icon('users')}Customers CSV</button><button class="btn ghost" data-export="bookings">${icon('calendar')}Appointments CSV</button><a class="btn ghost" href="/crm-classic.html">${icon('external')}Open classic CRM</a></div></section>
       </div>`;
       wire();
     };

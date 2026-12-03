@@ -233,6 +233,13 @@ function handleDeepLink() {
   else if (p.get('invoice')) openInvoice(p.get('invoice'));
 }
 
+// ------------------------------------------------------------------ Mac: Messages often ignores the prefilled text, so copy it first
+if (/Macintosh/.test(navigator.userAgent) && !('ontouchend' in document)) document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href^="sms:"]'); if (!a) return;
+  const m = a.href.match(/[?&]body=([^&]*)/), body = m ? decodeURIComponent(m[1]) : '';
+  if (body && navigator.clipboard) navigator.clipboard.writeText(body).then(() => toast('Message copied — paste it into Messages')).catch(() => {});
+}, true);
+
 // ------------------------------------------------------------------ PWA
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
