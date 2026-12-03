@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEG = (ROOT / 'tools/site/legacy/index-97434b7.html').read_text()
 SITE = 'https://emtinting.com'
-V = '20261203-8'          # cache-buster for the new shell files
+V = '20261203-9'          # cache-buster for the new shell files
 # Conversion tracking IDs (not secret). Leave blank to keep tracking off.
 TRACK = {'ga4': '', 'ads': '', 'adsLead': '', 'adsBook': '', 'adsCall': '', 'pixel': ''}
 TRACK_JSON = json.dumps(TRACK, separators=(',', ':'))

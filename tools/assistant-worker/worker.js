@@ -1,21 +1,28 @@
 /**
- * EM Tinting website sales assistant - Cloudflare Worker.
+ * EM Tinting website sales assistant - Cloudflare Worker running on Cloudflare Workers AI.
  *
- * GET  /health -> { ok, ready }   (ready = API key configured; the site only shows the chat when ready)
+ * GET  /health -> { ok, ready }   (ready = AI binding present and today's free budget not used up;
+ *                                  the website only shows the chat button when ready)
  * POST /chat  { messages: [{role:'user'|'assistant', content:string}, ...], page?: string }
  *   -> 200 { reply: string, lead: object|null }
  *
- * Secrets / variables (Cloudflare dashboard -> Worker -> Settings -> Variables and Secrets):
- *   ANTHROPIC_API_KEY  (Secret, required)  Claude API key from console.anthropic.com
- *   ALLOWED_ORIGINS    (Text, optional)    comma-separated, default https://emtinting.com,https://www.emtinting.com
- *   RATE_LIMITER       (optional binding)  Workers Rate Limiting binding; a simple in-memory limit is used without it
- *
- * Written against the Messages API over plain fetch because a Worker pasted into the dashboard
- * editor cannot install npm packages.
+ * Bindings / variables (all set by the deploy, no secrets needed):
+ *   AI                 Workers AI binding (required)
+ *   COUNTER            Durable Object (class UsageCounter) that counts today's Workers AI usage (required)
+ *   DAILY_NEURON_CAP   (Text, optional) default 8000. Workers AI gives every account 10,000 free neurons a day
+ *                      (resets 00:00 UTC). The Worker stops calling the model once its own usage reaches this
+ *                      cap, so it never runs into paid usage even if the account is on Workers Paid.
+ *   ENABLED            (Text, optional) 'false' hides the chat button on the website (/health ready:false)
+ *   ALLOWED_ORIGINS    (Text, optional) comma-separated, default https://emtinting.com,https://www.emtinting.com
+ *   RATE_LIMITER       (optional binding) Workers Rate Limiting binding; a simple in-memory limit is used without it
  */
+import { DurableObject } from 'cloudflare:workers';
 
-const MODEL = 'claude-opus-5-5';
-const API = 'https://api.anthropic.com/v1/messages';
+const MODEL = '@cf/google/gemma-4-26b-a4b-it';
+// Workers AI price for MODEL, in neurons per token (9,091 per M input, 27,273 per M output)
+const NEURONS_IN = 9091 / 1e6, NEURONS_OUT = 27273 / 1e6;
+const DEFAULT_CAP = 8000;      // stay well under the 10,000 free neurons per day
+const MAX_OUT = 700;           // max output tokens per model call
 const PRICING_URL = 'https://neuginokjfvnkmlzhwoa.supabase.co/functions/v1/public-pricing';
 const MAX_TURNS = 24;          // messages kept per conversation
 const MAX_CHARS = 1500;        // per message
@@ -82,23 +89,26 @@ Final price depends on the vehicle. Visitors can see coverage on a 3D car at htt
 Window tint films and shade simulator: https://emtinting.com/window-tint  |  Instant price calculator: on most pages under "Instant quote"  |  Gallery: https://emtinting.com/gallery  |  Contact: https://emtinting.com/contact`;
 
 const TOOLS = [{
-  name: 'save_lead',
-  description: 'Send the visitor\'s contact details and request to the EM Tinting team so they can follow up. Call only after the visitor gave their name and mobile number and answered whether EM Tinting may text or email them.',
-  input_schema: {
-    type: 'object',
-    properties: {
-      first_name: { type: 'string' },
-      last_name: { type: 'string' },
-      phone: { type: 'string', description: 'Mobile number exactly as given' },
-      email: { type: 'string' },
-      vehicle_year: { type: 'string' },
-      vehicle_make: { type: 'string' },
-      vehicle_model: { type: 'string' },
-      service: { type: 'string', enum: ['Window Tint', 'Paint Protection Film (PPF)', 'Colored PPF', 'Ceramic Coating', 'Paint Correction', 'Multiple Services'] },
-      details: { type: 'string', description: 'One or two sentences: what they want (film, shades, coverage, package) and any questions to answer' },
-      consent_to_follow_up: { type: 'boolean', description: 'true only if the visitor said yes to being texted or emailed' }
-    },
-    required: ['first_name', 'phone', 'service', 'details', 'consent_to_follow_up']
+  type: 'function',
+  function: {
+    name: 'save_lead',
+    description: 'Send the visitor\'s contact details and request to the EM Tinting team so they can follow up. Call only after the visitor gave their first name and mobile number and answered whether EM Tinting may text or email them.',
+    parameters: {
+      type: 'object',
+      properties: {
+        first_name: { type: 'string' },
+        last_name: { type: 'string' },
+        phone: { type: 'string', description: 'Mobile number exactly as given' },
+        email: { type: 'string' },
+        vehicle_year: { type: 'string' },
+        vehicle_make: { type: 'string' },
+        vehicle_model: { type: 'string' },
+        service: { type: 'string', enum: ['Window Tint', 'Paint Protection Film (PPF)', 'Colored PPF', 'Ceramic Coating', 'Paint Correction', 'Multiple Services'] },
+        details: { type: 'string', description: 'One or two sentences: what they want (film, shades, coverage, package) and any questions to answer' },
+        consent_to_follow_up: { type: 'boolean', description: 'true only if the visitor said yes to being texted or emailed' }
+      },
+      required: ['first_name', 'phone', 'service', 'details', 'consent_to_follow_up']
+    }
   }
 }];
 
@@ -159,25 +169,79 @@ function validLead(x) {
   };
 }
 
-async function callClaude(env, system, messages) {
-  const r = await fetch(API, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 4000, output_config: { effort: 'low' }, fallbacks: 'default', system, tools: TOOLS, messages })
-  });
-  if (!r.ok) throw new Error('anthropic ' + r.status + ' ' + (await r.text()).slice(0, 300));
-  return r.json();
+// ---- daily free-allowance guard -------------------------------------------------------------
+// One Durable Object holds today's count so every request sees the same number (no stale copies).
+// Before each model call the worst-case cost is reserved; afterwards the reservation is trued up
+// to the real token usage. If the reservation would pass the cap, the model is not called.
+export class UsageCounter extends DurableObject {
+  async used(day) { return (await this.ctx.storage.get('n:' + day)) || 0; }
+  async reserve(day, amount, cap) {
+    const n = (await this.ctx.storage.get('n:' + day)) || 0;
+    if (n + amount > cap) return false;
+    await this.ctx.storage.put('n:' + day, n + amount);
+    return true;
+  }
+  async adjust(day, delta) {
+    const n = Math.max(0, ((await this.ctx.storage.get('n:' + day)) || 0) + delta);
+    await this.ctx.storage.put('n:' + day, n);
+    const old = new Date(Date.parse(day) - 3 * 86400000).toISOString().slice(0, 10);
+    await this.ctx.storage.delete('n:' + old);
+    return n;
+  }
 }
+const today = () => new Date().toISOString().slice(0, 10);   // UTC day, matches the Workers AI reset
+const capOf = env => Math.max(0, Number(env.DAILY_NEURON_CAP) || DEFAULT_CAP);
+const counter = env => env.COUNTER.get(env.COUNTER.idFromName('daily'));
+async function budgetLeft(env) {
+  if (!env.AI || !env.COUNTER) return 0;
+  try { return capOf(env) - (await counter(env).used(today())); } catch (e) { return 0; }   // fail closed
+}
+
+function estimateTokens(messages) { return Math.ceil(JSON.stringify(messages).length / 3.5); }
+
+async function callModel(env, messages) {
+  const day = today();
+  const reserved = Math.ceil(estimateTokens(messages) * NEURONS_IN * 1.3 + MAX_OUT * NEURONS_OUT);
+  if (!env.COUNTER || !(await counter(env).reserve(day, reserved, capOf(env)))) { const e = new Error('budget'); e.budget = true; throw e; }
+  let res;
+  try {
+    res = await env.AI.run(MODEL, { messages, tools: TOOLS, max_tokens: MAX_OUT, temperature: 0.4 });
+  } catch (e) {
+    const msg = String(e && e.message || e);
+    // account allowance already gone (other usage): stop for the rest of the day; otherwise release the reservation
+    await counter(env).adjust(day, /3036|daily free allocation/i.test(msg) ? capOf(env) : -reserved).catch(() => {});
+    throw e;
+  }
+  // normalise the two Workers AI response shapes (legacy {response, tool_calls} and Chat Completions {choices})
+  const m = res && res.choices && res.choices[0] ? res.choices[0].message || {} : null;
+  const text = String((m ? m.content : res && res.response) || '').trim();
+  const calls = ((m ? m.tool_calls : res && res.tool_calls) || []).map((c, i) => {
+    const fn = c.function || c;
+    let args = fn.arguments;
+    if (typeof args === 'string') { try { args = JSON.parse(args); } catch (e) { args = null; } }
+    return { id: c.id || 'call_' + i, name: fn.name, args };
+  });
+  const u = res && res.usage || {};
+  const inTok = Number(u.prompt_tokens) || estimateTokens(messages);
+  const outTok = Number(u.completion_tokens) || MAX_OUT;
+  await counter(env).adjust(day, Math.ceil(inTok * NEURONS_IN + outTok * NEURONS_OUT) - reserved).catch(() => {});
+  return { text, calls };
+}
+
+const UNAVAILABLE = 'Our online assistant is resting for today. Call or text us at 346-804-9135, or use the Instant quote on this page and we will get right back to you.';
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const { ok, headers } = cors(req.headers.get('Origin') || '', env);
     if (req.method === 'OPTIONS') return new Response(null, { status: ok ? 204 : 403, headers });
-    if (url.pathname === '/health' && req.method === 'GET') return json({ ok: true, ready: Boolean(env.ANTHROPIC_API_KEY) }, ok ? 200 : 403, headers);
+    if (url.pathname === '/health' && req.method === 'GET') {
+      const left = await budgetLeft(env);
+      return json({ ok: true, ready: env.ENABLED !== 'false' && left > 300 }, ok ? 200 : 403, { ...headers, 'Cache-Control': 'no-store' });
+    }
     if (url.pathname !== '/chat' || req.method !== 'POST') return json({ error: 'not found' }, 404, headers);
     if (!ok) return json({ error: 'origin not allowed' }, 403, headers);
-    if (!env.ANTHROPIC_API_KEY) return json({ error: 'assistant not configured' }, 503, headers);
+    if (!env.AI || !env.COUNTER) return json({ error: 'assistant not configured' }, 503, headers);
     if (await limited(req, env)) return json({ error: 'Too many messages. Please call or text 346-804-9135.' }, 429, headers);
 
     let body;
@@ -187,31 +251,34 @@ export default {
 
     const prices = await livePrices();
     const page = typeof body.page === 'string' ? body.page.slice(0, 200).replace(/[^\w\-./#?=&%]/g, '') : '';
-    const system = [{ type: 'text', text: KNOWLEDGE, cache_control: { type: 'ephemeral' } }];
-    const extra = [prices, page ? `The visitor is on this page: ${page}` : ''].filter(Boolean).join('\n\n');
-    if (extra) system.push({ type: 'text', text: extra });
+    const system = [KNOWLEDGE, prices, page ? `The visitor is on this page: ${page}` : '',
+      'Keep replies short (2-5 sentences) and plain text, no markdown tables or headings. Only call save_lead once you have the details it requires.'].filter(Boolean).join('\n\n');
 
     try {
-      let convo = messages.slice(), lead = null, reply = '';
+      let convo = [{ role: 'system', content: system }].concat(messages), lead = null, reply = '';
       for (let i = 0; i < 3; i++) {
-        const res = await callClaude(env, system, convo);
-        const text = (res.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
-        if (res.stop_reason === 'refusal') { reply = 'I can\'t help with that here. For anything about your vehicle, call or text us at 346-804-9135.'; break; }
-        const uses = (res.content || []).filter(b => b.type === 'tool_use');
-        if (res.stop_reason !== 'tool_use' || !uses.length) { reply = text; break; }
+        let res;
+        try { res = await callModel(env, convo); } catch (e) {
+          if (!e.budget) throw e;
+          if (!lead) return json({ error: UNAVAILABLE }, 503, headers);
+          break;   // lead already captured: finish with the default thank-you below
+        }
+        const uses = res.calls.filter(c => c.name);
+        if (!uses.length) { reply = res.text; break; }
         const results = uses.map(u => {
-          if (u.name !== 'save_lead') return { type: 'tool_result', tool_use_id: u.id, content: 'Unknown tool.', is_error: true };
-          const v = validLead(u.input);
-          if (!v) return { type: 'tool_result', tool_use_id: u.id, content: 'Not saved: a first name and a 10-digit mobile number are required. Ask the visitor for what is missing.', is_error: true };
+          if (u.name !== 'save_lead') return { role: 'tool', tool_call_id: u.id, name: u.name, content: 'Unknown tool.' };
+          const v = validLead(u.args);
+          if (!v) return { role: 'tool', tool_call_id: u.id, name: u.name, content: 'Not saved: a first name and a 10-digit mobile number are required. Ask the visitor for what is missing.' };
           lead = v;
-          return { type: 'tool_result', tool_use_id: u.id, content: 'Saved. The website is sending these details to the EM Tinting team now.' };
+          return { role: 'tool', tool_call_id: u.id, name: u.name, content: 'Saved. The website is sending these details to the EM Tinting team now. Thank the visitor briefly and offer the booking page.' };
         });
-        convo = convo.concat([{ role: 'assistant', content: res.content }, { role: 'user', content: results }]);
+        convo = convo.concat([{ role: 'assistant', content: res.text || '', tool_calls: uses.map(u => ({ id: u.id, type: 'function', function: { name: u.name, arguments: JSON.stringify(u.args || {}) } })) }], results);
       }
+      reply = reply.replace(/<\/?(think|thinking)>[\s\S]*?(<\/(think|thinking)>|$)/gi, '').trim();
       if (!reply) reply = lead ? 'Got it, the team will reach out soon. You can also pick a time at https://emtinting.com/booking' : 'Sorry, something went wrong. Please call or text us at 346-804-9135.';
       return json({ reply, lead }, 200, headers);
     } catch (e) {
-      console.log(String(e));
+      console.log(String(e && e.stack || e));
       return json({ error: 'The assistant is unavailable right now. Please call or text 346-804-9135.' }, 502, headers);
     }
   }

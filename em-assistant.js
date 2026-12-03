@@ -116,7 +116,8 @@
       })
       .catch(function (e) {
         typing.remove();
-        bubble('assistant', fmt((e && e.message && e.message !== 'error' && e.message !== 'Failed to fetch' ? e.message : 'I can\'t connect right now.') + ' You can call or text us at 346-804-9135.'), 'emc-note');
+        var m = e && e.message && e.message !== 'error' && e.message !== 'Failed to fetch' ? e.message : 'I can\'t connect right now.';
+        bubble('assistant', fmt(/346/.test(m) ? m : m + ' You can call or text us at 346-804-9135.'), 'emc-note');
       })
       .then(function () { busy = false; });
   }
