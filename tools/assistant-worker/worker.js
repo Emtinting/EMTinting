@@ -205,7 +205,8 @@ async function callModel(env, messages) {
   if (!env.COUNTER || !(await counter(env).reserve(day, reserved, capOf(env)))) { const e = new Error('budget'); e.budget = true; throw e; }
   let res;
   try {
-    res = await env.AI.run(MODEL, { messages, tools: TOOLS, max_tokens: MAX_OUT, temperature: 0.4 });
+    // thinking off: replies stay fast and cheap, and the output budget is never spent on hidden reasoning
+    res = await env.AI.run(MODEL, { messages, tools: TOOLS, max_tokens: MAX_OUT, temperature: 0.4, chat_template_kwargs: { enable_thinking: false } });
   } catch (e) {
     const msg = String(e && e.message || e);
     // account allowance already gone (other usage): stop for the rest of the day; otherwise release the reservation
@@ -224,7 +225,8 @@ async function callModel(env, messages) {
   const u = res && res.usage || {};
   const inTok = Number(u.prompt_tokens) || estimateTokens(messages);
   const outTok = Number(u.completion_tokens) || MAX_OUT;
-  await counter(env).adjust(day, Math.ceil(inTok * NEURONS_IN + outTok * NEURONS_OUT) - reserved).catch(() => {});
+  const spent = Number(u.neurons) > 0 ? Number(u.neurons) : inTok * NEURONS_IN + outTok * NEURONS_OUT;   // Workers AI reports neurons when it can
+  await counter(env).adjust(day, Math.ceil(spent) - reserved).catch(() => {});
   return { text, calls };
 }
 
