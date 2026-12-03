@@ -15,6 +15,6 @@
     document.body.appendChild(s);
   }
   if (!('IntersectionObserver' in window) || /[?&]cinema=/.test(location.search)) return load();
-  var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); load(); } }, { rootMargin: '900px 0px' });
+  var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); load(); } }, { rootMargin: '350px 0px' });
   io.observe(root);
 })();

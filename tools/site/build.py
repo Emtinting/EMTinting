@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEG = (ROOT / 'tools/site/legacy/index-97434b7.html').read_text()
 SITE = 'https://emtinting.com'
-V = '20261203-5'          # cache-buster for the new shell files
+V = '20261203-6'          # cache-buster for the new shell files
 PHONE, PHONE_HREF, EMAIL = '346-804-9135', 'tel:+13468049135', 'emtinting@yahoo.com'
 SMS = 'sms:+13468049135?body=Hi%20EM%20Tinting%2C%20I%27d%20like%20a%20quote.'
 IG = 'https://www.instagram.com/em_tinting/'
