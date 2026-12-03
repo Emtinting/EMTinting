@@ -152,10 +152,12 @@ function openNewMenu() {
     <button data-k="appt">${icon('calendar')}<b>Appointment</b><small>Book a vehicle in</small></button>
     <button data-k="customer">${icon('users')}<b>Customer</b><small>Add a contact</small></button>
     <button data-k="quote">${icon('quote')}<b>Quote</b><small>Up to 3 options</small></button>
+    <button data-k="arch">${icon('quote')}<b>Architectural quote</b><small>Commercial glass by sq ft</small></button>
   </div>` });
   s.$('[data-k=appt]').onclick = () => { s.close(); newAppointmentSheet(); };
   s.$('[data-k=customer]').onclick = () => { s.close(); newCustomerSheet(); };
   s.$('[data-k=quote]').onclick = () => { s.close(); newQuoteSheet(); };
+  s.$('[data-k=arch]').onclick = () => { s.close(); import('./arch.js').then(m => m.archQuoteSheet()); };
 }
 function openMore() {
   const s = sheet({ title: 'More', body: `<div class="menu-list">${VIEWS.filter(v => !v.tab).map(v => `<a href="#/${v.id}">${icon(v.icon)}<span>${v.label}</span>${icon('right', 'chev')}</a>`).join('')}

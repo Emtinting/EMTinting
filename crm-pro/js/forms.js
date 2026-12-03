@@ -6,7 +6,7 @@ export const VEHICLE_TYPES = ['Sedan', 'Coupe', 'SUV', 'Pickup Truck'];
 export const FILMS = ['Carbon', 'Ceramic IR', 'Ceramic Plus'];
 
 export function serviceNames() {
-  const names = new Set(store.service_catalog.filter(s => s.active !== false).map(s => s.name));
+  const names = new Set(store.service_catalog.filter(s => s.active !== false && !String(s.name).startsWith('Architectural · ')).map(s => s.name));
   ['Window Tint', 'Paint Protection Film (PPF)', 'Colored PPF', 'Ceramic Coating', 'Paint Correction', 'Tint Removal'].forEach(n => names.add(n));
   return [...names];
 }
