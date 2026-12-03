@@ -27,12 +27,13 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path('crm.html')
-          s = p.read_text()
           tag = '<script src="crm-mac-sms.js?v=${{ github.sha }}"></script>'
-          if 'crm-mac-sms.js' not in s:
-              s = s.replace('</body>', tag + '</body>')
-          p.write_text(s)
+          for name in ('crm-classic.html',):
+              p = Path(name)
+              s = p.read_text()
+              if 'crm-mac-sms.js' not in s:
+                  s = s.replace('</body>', tag + '</body>')
+              p.write_text(s)
           PY
       - name: Validate site files
         run: |
