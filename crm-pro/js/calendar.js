@@ -14,7 +14,8 @@ const durationH = b => {
   if (/windshield|strip|removal|front two/.test(s) && !/full/.test(s)) return 1.5;
   return 2.5;
 };
-const visible = () => store.bookings.filter(b => b.status !== 'cancelled' || state.showCancelled);
+// invoice-only records (no shop visit) stay off the calendar
+const visible = () => store.bookings.filter(b => (b.status !== 'cancelled' || state.showCancelled) && !String(b.notes || '').startsWith('Invoice only'));
 
 export default {
   render(el) {

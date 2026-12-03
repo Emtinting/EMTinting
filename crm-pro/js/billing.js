@@ -6,6 +6,7 @@ import { customerPicker, vehicleFields, serviceNames, FILMS } from './forms.js';
 import { newAppointmentSheet, openAppointment } from './appointment.js';
 import { isArch, archDetails, archQuoteSheet, scheduleArchJob, printProposal } from './arch.js';
 
+const r2 = n => Math.round(n * 100) / 100;
 const qBadge = q => { const [l, t] = QUOTE_STATUS[q.status] || [q.status, 'muted']; return badge(l, t); };
 const COVERAGE = { 'Full Vehicle': /full|all/i, 'Front 2 Doors': /front two|front 2|fronts/i, 'Windshield Only': /windshield/i, 'Tint Removal': /removal/i };
 function suggestPrice(service, film, type) {
@@ -191,7 +192,8 @@ export const invoicesView = {
       el.innerHTML = `<div class="page">
         <div class="stat-row"><div><small>Outstanding</small><b class="${due ? 'hot' : ''}">${money(due, true)}</b></div><div><small>Collected this month</small><b>${money(collected, true)}</b></div>
           <div><small>Scheduled work</small><b>${money(rows.filter(filt.upcoming).reduce((s, r) => s + (r.t.total || Number(r.b.quoted_price) || 0), 0))}</b></div></div>
-        <div class="list-tools"><div class="seg">${[['due', 'Balance due'], ['upcoming', 'Upcoming'], ['paid', 'Paid'], ['all', 'All']].map(([k, l]) => `<button data-f="${k}" class="${ui.f === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        <div class="list-tools"><div class="seg">${[['due', 'Balance due'], ['upcoming', 'Upcoming'], ['paid', 'Paid'], ['all', 'All']].map(([k, l]) => `<button data-f="${k}" class="${ui.f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+          <span class="row-actions"><button class="btn primary sm" data-newinv>${icon('plus')}New invoice</button></span></div>
         <div class="table-card"><table class="tbl"><thead><tr><th>Invoice</th><th class="hide-sm">Date</th><th class="num">Total</th><th class="num">Balance</th></tr></thead><tbody>
         ${list.map(({ b, t }) => `<tr data-id="${b.id}" tabindex="0"><td><div class="who"><span><b>${esc(fullName(customerOf(b)))}</b><small>${invoiceNo(b)} · ${esc(b.service)}</small></span></div></td>
           <td class="hide-sm">${dateLabel(b.appointment_date, { month: 'short', day: 'numeric', year: 'numeric' })}</td><td class="num">${money(t.total || b.quoted_price, true)}</td>
@@ -199,6 +201,7 @@ export const invoicesView = {
           || '<tr><td colspan="4"><div class="empty sm">Nothing here.</div></td></tr>'}</tbody></table></div></div>`;
       el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { ui.f = b.dataset.f; draw(); });
       el.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => openInvoice(r.dataset.id));
+      el.querySelector('[data-newinv]').onclick = () => newInvoiceSheet();
     };
     draw(); return onChange(draw);
   }
@@ -227,7 +230,7 @@ export function openInvoice(bookingId) {
     <div class="action-grid mt">
       <button class="act" data-a="pay">${icon('dollar')}<span>Record payment</span></button>
       <button class="act" data-a="stripe">${icon('link')}<span>Stripe payment link</span></button>
-      ${c?.email ? `<button class="act" data-a="email">${icon('mail')}<span>Email invoice</span></button>` : ''}
+      ${c?.email || c?.phone ? `<button class="act" data-a="send">${icon('send')}<span>Send invoice</span></button>` : ''}
       <button class="act" data-a="print">${icon('printer')}<span>Print / PDF</span></button>
     </div>
     <p class="stripe-out" id="stripeOut"></p>` });
@@ -275,12 +278,7 @@ export function openInvoice(bookingId) {
     await logActivity('invoice', `Stripe payment link created for ${money(cents / 100, true)}`, { booking_id: b.id, customer_id: b.customer_id });
     refetchStripe(b.id); toast('Payment link created');
   });
-  const em = s.$('[data-a=email]'); if (em) em.onclick = e => busy(e.currentTarget, async () => {
-    const v = await saveInvoice();
-    const invoice = { customer: fullName(c), email: c.email, vehicle: vehicleOf(b), date: b.appointment_date, service: v.ls.map(l => l.description).join(', '), price: v.sub, discount: v.disc, tax: v.tax, paid: t.paid, notes: '', total: v.total, balance: v.bal, lines: v.ls };
-    await invoke('send-crm-email', { mode: 'invoice', booking_id: b.id, email: c.email, subject: `${settings().business_name} Invoice ${invoiceNo(b)}`, invoice });
-    await logActivity('invoice', `Invoice ${invoiceNo(b)} emailed to ${c.email}`, { booking_id: b.id, customer_id: b.customer_id });
-  }, `Invoice emailed to ${c?.email}`);
+  const sendBtn = s.$('[data-a=send]'); if (sendBtn) sendBtn.onclick = e => busy(e.currentTarget, async () => { await saveInvoice(); s.close(); setTimeout(() => sendInvoiceSheet(b.id), 270); });
   s.$('[data-a=print]').onclick = e => busy(e.currentTarget, async () => { await saveInvoice(); printInvoice(byId('bookings', b.id)); });
 }
 async function refetchStripe(bookingId) {
@@ -318,13 +316,127 @@ export function printInvoice(b) {
     <div class="top"><div><span class="logo"><img src="${location.origin}/media/em-logo-white.webp" height="44" alt=""></span><p class="muted">${esc(st.business_name)}<br>${esc(st.business_phone)} · ${esc(st.business_email)}</p></div>
     <div style="text-align:right"><h1>Invoice</h1><p><b>${invoiceNo(b)}</b><br>${dateLabel(b.appointment_date, { month: 'long', day: 'numeric', year: 'numeric' })}</p></div></div>
     <p><b>Bill to</b><br>${esc(fullName(c))}<br>${esc(phoneFmt(c?.phone))}${c?.email ? '<br>' + esc(c.email) : ''}</p>
-    ${vehicleOf(b) ? `<p><b>Vehicle</b><br>${esc([vehicleOf(b), b.vehicle_color].filter(Boolean).join(' · '))}${b.vin ? '<br>VIN ' + esc(b.vin) : ''}</p>` : b.notes && /^Project:|^Site:/m.test(b.notes) ? `<p><b>Project</b><br>${esc(b.notes.split('\n').filter(l => /^(Project|Site|PO\/Ref):/.test(l)).join(' · '))}</p>` : ''}
+    ${vehicleOf(b) ? `<p><b>Vehicle</b><br>${esc([vehicleOf(b), b.vehicle_color].filter(Boolean).join(' · '))}${b.vin ? '<br>VIN ' + esc(b.vin) : ''}</p>` : b.notes && /^(Project|Site|For):/m.test(b.notes) ? `<p><b>Project</b><br>${esc(b.notes.split('\n').filter(l => /^(Project|Site|For|PO\/Ref):/.test(l)).join(' · '))}</p>` : ''}
     <table><thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Amount</th></tr></thead><tbody>
     ${(t.lines.length ? t.lines : [{ description: b.service, quantity: 1, unit_price: t.sub }]).map(l => `<tr><td>${esc(l.description)}</td><td class="n">${l.quantity}</td><td class="n">${money(l.unit_price, true)}</td><td class="n">${money(l.quantity * l.unit_price, true)}</td></tr>`).join('')}</tbody></table>
     <div class="tot"><div><span>Subtotal</span><span>${money(t.sub, true)}</span></div>${t.discount ? `<div><span>Discount</span><span>−${money(t.discount, true)}</span></div>` : ''}${t.tax ? `<div><span>Tax (${t.taxRate}%)</span><span>${money(t.tax, true)}</span></div>` : ''}
     <div class="g"><span>Total</span><span>${money(t.total, true)}</span></div><div><span>Paid</span><span>${money(t.paid, true)}</span></div><div class="g"><span>Balance due</span><span>${money(t.balance, true)}</span></div></div>
     <p class="muted" style="margin-top:40px">Thank you for choosing ${esc(st.business_name)}.</p><script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);
   w.document.close();
+}
+
+// ================================================================= STANDALONE INVOICE + SEND
+export const INVOICE_ONLY = 'Invoice only';
+export const isInvoiceOnly = b => String(b?.notes || '').startsWith(INVOICE_ONLY);
+const forLine = b => (String(b.notes || '').match(/^For: (.+)$/m) || [])[1] || '';
+
+export function newInvoiceSheet({ customerId = null } = {}) {
+  const quick = store.service_catalog.filter(x => x.active && !String(x.name).startsWith('Architectural · ')).slice(0, 12);
+  const s = sheet({ title: 'New invoice', wide: true, body: `<form id="ni" class="stack" novalidate>
+    <div id="pick"></div>
+    <div class="grid-2"><label class="field"><span>Invoice date</span><input name="date" type="date" value="${ymd(new Date())}" required></label>
+      <label class="field"><span>Vehicle or project</span><input name="what" placeholder="2023 Tesla Model Y · or · Costco #1234 storefront"></label></div>
+    <h3 class="sec-title">Line items</h3>
+    ${quick.length ? `<div class="chips" id="quick">${quick.map(x => `<button type="button" class="chip" data-q="${x.id}">${icon('plus')}${esc(x.name)}${Number(x.default_price) ? ' · ' + money(x.default_price) : ''}</button>`).join('')}</div>` : ''}
+    <div class="lines" id="lines">${lineRow({ id: '', description: '', quantity: 1, unit_price: 0 })}</div>
+    <button type="button" class="btn ghost sm" data-add>${icon('plus')}Add line</button>
+    <div class="grid-3">
+      <label class="field"><span>Discount ($)</span><input id="disc" type="number" min="0" step="1" value="0"></label>
+      <label class="field"><span>Tax rate (%)</span><input id="tax" type="number" min="0" step="0.01" value="0"></label>
+      <label class="check pad-top"><input type="checkbox" id="exempt"><span>Tax exempt</span></label>
+    </div>
+    <div class="totals" id="tot"></div>
+    <label class="field"><span>Note on invoice (optional)</span><textarea name="note" rows="2" placeholder="PO number, warranty info, thank-you note…"></textarea></label>
+  </form>`, foot: '<button class="btn ghost" data-x>Cancel</button><button class="btn ghost" data-save>Save</button><button class="btn primary" data-send>' + icon('send') + 'Save &amp; send</button>' });
+  const picker = customerPicker(s.$('#pick'), { selected: customerId });
+  const linesEl = s.$('#lines');
+  const read = () => [...linesEl.querySelectorAll('.line')].map((r, i) => ({ description: r.querySelector('[data-k=d]').value.trim(), quantity: Number(r.querySelector('[data-k=q]').value) || 1, unit_price: Number(r.querySelector('[data-k=p]').value) || 0, sort_order: i }))
+    .filter(l => l.description || l.unit_price);
+  const calc = () => {
+    const ls = read(), sub = r2(ls.reduce((x, l) => x + l.quantity * l.unit_price, 0)), disc = Number(s.$('#disc').value) || 0, exempt = s.$('#exempt').checked, rate = exempt ? 0 : Number(s.$('#tax').value) || 0;
+    const tax = Math.round((sub - disc) * rate) / 100, total = r2(Math.max(0, sub - disc + tax));
+    s.$('#tot').innerHTML = `<div><span>Subtotal</span><b>${money(sub, true)}</b></div>${disc ? `<div><span>Discount</span><b>−${money(disc, true)}</b></div>` : ''}${tax ? `<div><span>Tax (${rate}%)</span><b>${money(tax, true)}</b></div>` : ''}<div class="grand"><span>Total due</span><b>${money(total, true)}</b></div>`;
+    return { ls, sub, disc, rate, exempt, total };
+  };
+  s.body.addEventListener('input', calc);
+  s.$('#exempt').onchange = () => { s.$('#tax').disabled = s.$('#exempt').checked; calc(); };
+  s.$('[data-add]').onclick = () => { linesEl.insertAdjacentHTML('beforeend', lineRow({ id: '', description: '', quantity: 1, unit_price: 0 })); linesEl.lastElementChild.querySelector('input').focus(); };
+  linesEl.addEventListener('click', e => { if (e.target.closest('[data-rm]')) { if (linesEl.children.length > 1) e.target.closest('.line').remove(); else e.target.closest('.line').querySelectorAll('input').forEach(i => { i.value = i.dataset.k === 'q' ? 1 : i.dataset.k === 'p' ? 0 : ''; }); calc(); } });
+  s.$$('[data-q]').forEach(btn => btn.onclick = () => {
+    const x = store.service_catalog.find(y => y.id === btn.dataset.q); if (!x) return;
+    let row = [...linesEl.querySelectorAll('.line')].find(r => !r.querySelector('[data-k=d]').value.trim() && !Number(r.querySelector('[data-k=p]').value));
+    if (!row) { linesEl.insertAdjacentHTML('beforeend', lineRow({ id: '', description: '', quantity: 1, unit_price: 0 })); row = linesEl.lastElementChild; }
+    row.querySelector('[data-k=d]').value = x.name + (x.film_package && !String(x.name).includes(x.film_package) ? ' – ' + x.film_package : ''); row.querySelector('[data-k=p]').value = Number(x.default_price) || 0; calc();
+  });
+  calc();
+  s.$('[data-x]').onclick = () => s.close();
+  const save = async () => {
+    const f = formData(s.$('#ni')), v = calc();
+    if (!v.ls.length) throw new Error('Add at least one line item.');
+    if (v.ls.some(l => !l.description)) throw new Error('Every line needs a description.');
+    if (!(v.total > 0)) throw new Error('The invoice total must be more than $0.');
+    if (!f.date) throw new Error('Pick an invoice date.');
+    const customer_id = await picker.resolve();
+    const b = await insert('bookings', { customer_id, appointment_date: f.date, appointment_time: String(settings().appointment_time || '18:00:00').slice(0, 8), status: 'completed', source: 'crm',
+      service: v.ls.map(l => l.description).join(', ').slice(0, 240), quoted_price: v.total, subtotal_amount: v.sub, discount_amount: v.disc, tax_rate: v.rate, tax_exempt: v.exempt, total_amount: v.total,
+      notes: [INVOICE_ONLY, f.what && `For: ${f.what.trim()}`, f.note && f.note.trim()].filter(Boolean).join('\n') });
+    for (const l of v.ls) await insert('booking_services', { booking_id: b.id, description: l.description, quantity: l.quantity, unit_price: l.unit_price, line_total: r2(l.quantity * l.unit_price), sort_order: l.sort_order });
+    await logActivity('invoice', `Invoice ${invoiceNo(b)} created for ${money(v.total, true)}`, { booking_id: b.id, customer_id });
+    return b;
+  };
+  s.$('[data-save]').onclick = e => busy(e.currentTarget, async () => { const b = await save(); s.close(); setTimeout(() => openInvoice(b.id), 270); }, 'Invoice saved');
+  s.$('[data-send]').onclick = e => busy(e.currentTarget, async () => { const b = await save(); s.close(); setTimeout(() => sendInvoiceSheet(b.id), 270); });
+}
+
+export function sendInvoiceSheet(bookingId) {
+  const b = byId('bookings', bookingId); if (!b) return toast('Invoice not found', 'err');
+  const c = customerOf(b), t = bookingTotals(b), st = settings(), no = invoiceNo(b);
+  const phone = String(c?.phone || '').replace(/\D/g, '').slice(-10), total = t.total, bal = t.balance;
+  const canPay = bal >= 0.5;
+  const s = sheet({ title: 'Send invoice', sub: `${no} · ${esc(fullName(c))} · ${canPay ? 'Balance ' + money(bal, true) : 'Paid in full'}`, body: `<form id="si" class="stack" novalidate>
+    <label class="check"><input type="checkbox" name="by_email" ${c?.email ? 'checked' : ''}><span>Email it</span></label>
+    <label class="field"><span>Email</span><input name="email" type="email" value="${esc(c?.email || '')}" placeholder="customer@email.com"></label>
+    ${phone ? `<label class="check"><input type="checkbox" name="by_text" ${c?.email ? '' : 'checked'}><span>Text it to ${esc(phoneFmt(c.phone))}</span></label>` : ''}
+    ${canPay ? `<label class="opt-pick"><input type="checkbox" name="pay" checked><span><b>Include a Stripe pay link</b><small>Customer pays by card or Apple Pay. It marks paid here automatically.</small></span>
+      <input name="amount" type="number" min="0.5" step="0.01" value="${bal.toFixed(2)}" class="mini-in" aria-label="Amount to charge"></label>` : ''}
+    <label class="field"><span>Message</span><textarea name="msg" rows="4">Hi ${esc(c?.first_name || 'there')}, thank you for choosing ${esc(st.business_name)}! Here is invoice ${no} for ${money(total, true)}.${canPay ? ' You can pay securely online with the link below.' : ' It is paid in full, thank you!'}</textarea></label>
+  </form><div id="sent" hidden></div>`, foot: '<button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-go>' + icon('send') + 'Send</button>' });
+  s.$('[data-x]').onclick = () => s.close();
+  const amt = s.$('[name=amount]'); if (amt) amt.addEventListener('focus', () => { s.$('[name=pay]').checked = true; });
+  s.$('[data-go]').onclick = e => busy(e.currentTarget, async () => {
+    const f = formData(s.$('#si')), byEmail = !!s.$('[name=by_email]').checked, byText = !!s.$('[name=by_text]')?.checked, pay = !!s.$('[name=pay]')?.checked;
+    const email = String(f.email || '').trim();
+    if (!byEmail && !byText) throw new Error('Choose email, text or both.');
+    if (byEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Enter a valid email address.');
+    let url = null, cents = 0;
+    if (pay) {
+      cents = Math.round(Number(f.amount) * 100);
+      if (!(cents >= 50)) throw new Error('Pay link amount must be at least $0.50.');
+      if (cents > Math.round(bal * 100)) throw new Error('That is more than the balance due.');
+      const data = await invoke('create-stripe-checkout', { booking_id: b.id, amount_cents: cents });
+      if (!data?.url) throw new Error('Stripe did not return a link.');
+      url = data.url; refetchStripe(b.id);
+    }
+    const msg = String(f.msg || '').trim();
+    if (byEmail) {
+      const lines = (t.lines.length ? t.lines : [{ description: b.service, quantity: 1, unit_price: total }]).map(l => ({ description: l.description, quantity: Number(l.quantity), unit_price: Number(l.unit_price) }));
+      const invoice = { customer: fullName(c), email, vehicle: vehicleOf(b) || forLine(b), date: b.appointment_date, service: lines.map(l => l.description).join(', '),
+        price: t.sub || total, discount: t.discount, tax: t.tax, paid: t.paid, total, balance: bal, lines,
+        notes: [msg, url && `Pay online (${money(cents / 100, true)}): ${url}`].filter(Boolean).join('\n\n'), payment_url: url || undefined };
+      await invoke('send-crm-email', { mode: 'invoice', booking_id: b.id, email, subject: `${st.business_name} Invoice ${no}`, invoice });
+      if (!c.email) await rpc('owner_update_customer_email', { p_customer_id: c.id, p_email: email }).then(() => refetch('customers', c.id)).catch(() => {});
+    }
+    await logActivity('invoice', `Invoice ${no} sent${byEmail ? ' by email to ' + email : ''}${byText ? (byEmail ? ' and' : '') + ' by text' : ''}${url ? ` with a ${money(cents / 100, true)} Stripe link` : ''}`, { booking_id: b.id, customer_id: b.customer_id });
+    const sms = `${msg}\n\nInvoice ${no}: total ${money(total, true)}${t.paid ? `, paid ${money(t.paid, true)}` : ''}${canPay ? `, balance ${money(bal, true)}` : ''}.${url ? `\nPay securely: ${url}` : ''}\n\n${st.business_name} · ${st.business_phone}`;
+    s.$('#si').hidden = true; const out = s.$('#sent'); out.hidden = false;
+    out.innerHTML = `<div class="empty sm"><b>${byEmail ? `Invoice emailed to ${esc(email)}` : 'Invoice ready to text'}</b>
+      ${url ? `<p class="muted">Pay link for ${money(cents / 100, true)}: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.slice(0, 42))}…</a></p>` : ''}</div>
+      <div class="row-actions">${phone ? `<a class="btn ${byText ? 'primary' : 'ghost'}" data-sms href="sms:+1${phone}&body=${encodeURIComponent(sms)}">${icon('message')}Text it${byText ? ' now' : ' too'}</a>` : ''}
+      ${url ? `<button class="btn ghost" data-cp>${icon('link')}Copy pay link</button>` : ''}</div>`;
+    s.foot.innerHTML = '<button class="btn primary" data-done>Done</button>';
+    s.$('[data-done]').onclick = () => s.close();
+    const cp = out.querySelector('[data-cp]'); if (cp) cp.onclick = () => navigator.clipboard?.writeText(url).then(() => toast('Pay link copied'));
+  }, 'Invoice sent');
 }
 
 // pick what the Stripe link charges: deposit, full balance or a custom amount

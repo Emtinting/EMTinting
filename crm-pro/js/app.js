@@ -153,10 +153,12 @@ function openNewMenu() {
     <button data-k="customer">${icon('users')}<b>Customer</b><small>Add a contact</small></button>
     <button data-k="quote">${icon('quote')}<b>Quote</b><small>Up to 3 options</small></button>
     <button data-k="arch">${icon('quote')}<b>Architectural quote</b><small>Commercial glass by sq ft</small></button>
+    <button data-k="invoice">${icon('dollar')}<b>Invoice</b><small>Bill a customer &amp; send a pay link</small></button>
   </div>` });
   s.$('[data-k=appt]').onclick = () => { s.close(); newAppointmentSheet(); };
   s.$('[data-k=customer]').onclick = () => { s.close(); newCustomerSheet(); };
   s.$('[data-k=quote]').onclick = () => { s.close(); newQuoteSheet(); };
+  s.$('[data-k=invoice]').onclick = () => { s.close(); import('./billing.js').then(m => m.newInvoiceSheet()); };
   s.$('[data-k=arch]').onclick = () => { s.close(); import('./arch.js').then(m => m.archQuoteSheet()); };
 }
 function openMore() {
