@@ -26,7 +26,7 @@ free daily Workers AI allowance. No API key or paid service is needed.
   **not called**. The chat then says it is resting for the day and points to phone/text and the instant quote,
   and `/health` turns `ready:false` so new visitors do not see the button. It resets automatically at 00:00 UTC.
 - If Cloudflare reports the account allowance is used up (error 3036), the Worker stops for the rest of the day.
-- A typical message uses about 30-40 neurons (a lead about 55), so roughly 150-200 messages a day fit.
+- Model "thinking" is turned off (`enable_thinking: false`): a typical message uses about 22-30 neurons, so roughly 250-300 messages a day fit under the cap.
 - Per-visitor limit: 40 messages per 10 minutes.
 
 ## Redeploy
