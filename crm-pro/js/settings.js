@@ -31,7 +31,7 @@ export default {
 
         <section class="panel"><header><h3>Service catalog</h3><small class="muted">Quick-pick services for appointments and invoices</small></header>
           <div class="rows">${store.service_catalog.map(s => `<div class="row-item svc${s.active ? '' : ' off'}"><div class="row-static">
-            <span><b>${esc(s.name)}</b><small>${esc(s.film_package || 'Any film')}${Number(s.default_price) ? ' · ' + money(s.default_price) : ''}</small></span>
+            <span><b>${esc(s.name)}</b><small>${esc(s.film_package || 'Any film')}${Number(s.default_price) ? ' · ' + money(s.default_price, Number(s.default_price) % 1 !== 0) + (String(s.name).startsWith('Architectural · ') ? '/sq ft' : '') : ''}</small></span>
             <span class="row-actions"><button class="btn ghost sm" data-toggle="${s.id}">${s.active ? 'Hide' : 'Show'}</button><button class="icon-btn sm" data-del-svc="${s.id}" aria-label="Delete ${esc(s.name)}">${icon('trash')}</button></span></div></div>`).join('')}</div>
           <form id="svc" class="grid-4 mt"><label class="field"><span>New service</span><input name="name" required placeholder="Sunroof tint"></label>
             <label class="field"><span>Film</span><input name="film_package" placeholder="Optional"></label>

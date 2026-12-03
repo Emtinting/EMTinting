@@ -4,6 +4,7 @@ import { db, SUPABASE_URL, SUPABASE_KEY, store, byId, esc, icon, money, ago, ful
   onChange, confirmBox, apptStatus, phoneFmt } from './core.js';
 import { customerPicker, vehicleFields, serviceNames, FILMS } from './forms.js';
 import { newAppointmentSheet, openAppointment } from './appointment.js';
+import { isArch, archDetails, archQuoteSheet, scheduleArchJob, printProposal } from './arch.js';
 
 const qBadge = q => { const [l, t] = QUOTE_STATUS[q.status] || [q.status, 'muted']; return badge(l, t); };
 const COVERAGE = { 'Full Vehicle': /full|all/i, 'Front 2 Doors': /front two|front 2|fronts/i, 'Windshield Only': /windshield/i, 'Tint Removal': /removal/i };
@@ -29,13 +30,14 @@ export const quotesView = {
           <div><small>Need follow-up</small><b>${store.quotes.filter(q => q.status === 'sent' && !q.accepted_at && q.sent_at && Date.now() - new Date(q.last_follow_up_at || q.sent_at) > 3 * 86400000).length}</b></div>
         </div>
         <div class="list-tools"><div class="seg">${[['open', 'Open'], ['accepted', 'Accepted'], ['declined', 'Declined'], ['all', 'All']].map(([k, l]) => `<button data-f="${k}" class="${ui.f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-          <button class="btn primary sm" data-new>${icon('plus')}New quote</button></div>
+          <span class="row-actions"><button class="btn ghost sm" data-arch>${icon('plus')}Architectural</button><button class="btn primary sm" data-new>${icon('plus')}New quote</button></span></div>
         <div class="table-card"><table class="tbl"><thead><tr><th>Quote</th><th class="hide-sm">Vehicle</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody>
-        ${list.map(q => `<tr data-id="${q.id}" tabindex="0"><td><div class="who"><span><b>${esc(fullName(customerOf(q)))}</b><small>${quoteNo(q)} · ${esc(q.service)} · ${ago(q.created_at)}</small></span></div></td>
+        ${list.map(q => `<tr data-id="${q.id}" tabindex="0"><td><div class="who"><span><b>${esc(fullName(customerOf(q)))}</b><small>${isArch(q) ? '<span class="tag tag-q">Architectural</span> ' : ''}${quoteNo(q)} · ${esc(q.service)} · ${ago(q.created_at)}</small></span></div></td>
           <td class="hide-sm">${esc(vehicleOf(q)) || '<span class="muted">—</span>'}</td><td>${qBadge(q)}${q.view_count ? ` <small class="muted">${q.view_count} view${q.view_count > 1 ? 's' : ''}</small>` : ''}</td><td class="num">${money(q.accepted_amount || q.amount)}</td></tr>`).join('')
           || '<tr><td colspan="4"><div class="empty sm">No quotes here.</div></td></tr>'}</tbody></table></div></div>`;
       el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { ui.f = b.dataset.f; draw(); });
       el.querySelector('[data-new]').onclick = () => newQuoteSheet();
+      el.querySelector('[data-arch]').onclick = () => archQuoteSheet();
       el.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => openQuote(r.dataset.id));
     };
     draw(); return onChange(draw);
@@ -54,13 +56,15 @@ export function openQuote(id) {
     <div class="opt-list">${(opts.length ? opts : [{ title: 'Quote', service: q.service, film_package: q.film_package, shade: q.preferred_shade, amount: q.amount }]).map(o => `
       <div class="opt${o.recommended ? ' rec' : ''}${q.accepted_film_package && q.accepted_film_package === o.film_package ? ' won' : ''}"><div><b>${esc(o.title || 'Option')}${o.recommended ? ' <span class="badge t-red">Recommended</span>' : ''}</b>
       <small>${esc([o.film_package, o.service, o.shade && o.shade + ' shade'].filter(Boolean).join(' · '))}</small></div><strong>${money(o.amount)}</strong></div>`).join('')}</div>
+    ${isArch(q) ? archDetails(q) : ''}
     ${q.notes ? `<p class="pre note-box">${esc(q.notes)}</p>` : ''}
     <div class="action-grid">
       ${['draft', 'pending_review', 'sent'].includes(q.status) ? `<button class="act primary" data-a="send">${icon('send')}<span>${q.sent_at ? 'Resend quote' : 'Send to customer'}</span></button>` : ''}
       ${q.status === 'sent' ? `<button class="act" data-a="follow">${icon('zap')}<span>Send follow-up</span></button>` : ''}
-      ${booking ? `<button class="act" data-a="appt">${icon('calendar')}<span>Open appointment</span></button>` : q.status !== 'declined' ? `<button class="act" data-a="book">${icon('calendar')}<span>Book appointment</span></button>` : ''}
+      ${booking ? `<button class="act" data-a="appt">${icon('calendar')}<span>Open appointment</span></button>` : q.status !== 'declined' && isArch(q) ? `<button class="act" data-a="archjob">${icon('dollar')}<span>Schedule job & deposit</span></button>` : q.status !== 'declined' ? `<button class="act" data-a="book">${icon('calendar')}<span>Book appointment</span></button>` : ''}
       ${q.status !== 'declined' && q.status !== 'accepted' ? `<button class="act" data-a="decline">${icon('x')}<span>Mark declined</span></button>` : ''}
-      ${['draft', 'pending_review', 'sent'].includes(q.status) ? `<button class="act" data-a="edit">${icon('edit')}<span>Edit prices</span></button>` : ''}
+      ${['draft', 'pending_review', 'sent'].includes(q.status) ? `<button class="act" data-a="edit">${icon('edit')}<span>${isArch(q) ? 'Edit takeoff' : 'Edit prices'}</span></button>` : ''}
+      ${isArch(q) ? `<button class="act" data-a="proposal">${icon('printer')}<span>Proposal PDF</span></button>` : ''}
       ${c?.phone ? `<a class="act" href="sms:+1${String(c.phone).replace(/\D/g, '').slice(-10)}">${icon('message')}<span>Text customer</span></a>` : ''}
     </div>
     <h3 class="sec-title">Timeline</h3><ol class="timeline">${events.map(([at, t]) => `<li><time>${ago(at)}</time><span>${esc(t)}</span></li>`).join('')}</ol>` });
@@ -70,7 +74,9 @@ export function openQuote(id) {
   on('book', () => { s.close(); newAppointmentSheet({ quote: q }); });
   on('appt', () => { s.close(); openAppointment(booking.id); });
   on('decline', async b => { if (!await confirmBox('Mark this quote as declined?', { ok: 'Mark declined', danger: true })) return; busy(b, async () => { await rpc('owner_decline_quote', { p_quote_id: q.id }); await refetch('quotes', q.id); s.close(); }, 'Quote declined'); });
-  on('edit', () => { s.close(); editQuotePrices(q, opts); });
+  on('edit', () => { s.close(); if (isArch(q)) setTimeout(() => archQuoteSheet({ quoteId: q.id }), 270); else editQuotePrices(q, opts); });
+  on('archjob', () => { s.close(); setTimeout(() => scheduleArchJob(q), 270); });
+  on('proposal', () => printProposal(q));
 }
 
 function editQuotePrices(q, opts) {
@@ -150,8 +156,8 @@ export function sendQuoteSheet(q) {
   if (!c?.email) return toast('Add an email address to this customer first.', 'err');
   const opts = store.quote_options.filter(o => o.quote_id === q.id);
   const s = sheet({ title: 'Send quote', sub: `To ${esc(c.email)}`, body: `<form id="sq" class="stack">
-    <label class="field"><span>Subject</span><input name="subject" value="${esc(q.email_subject || `Your ${st.business_name} quote${vehicleOf(q) ? ' for your ' + vehicleOf(q) : ''}`)}"></label>
-    <label class="field"><span>Message</span><textarea name="body" rows="7">${esc(q.email_body || `Hi ${c.first_name},\n\nThanks for reaching out! ${opts.length > 1 ? `Here are ${opts.length} options` : 'Here is your quote'} for ${vehicleOf(q) ? 'your ' + vehicleOf(q) : 'your vehicle'}. You can review and accept online with the button below, then pick a time that works for you.\n\nAny questions, just text or call ${st.business_phone}.\n\n${st.business_name}`)}</textarea></label>
+    <label class="field"><span>Subject</span><input name="subject" value="${esc(q.email_subject || (isArch(q) ? `${st.business_name} window film proposal ${quoteNo(q)}` : `Your ${st.business_name} quote${vehicleOf(q) ? ' for your ' + vehicleOf(q) : ''}`))}"></label>
+    <label class="field"><span>Message</span><textarea name="body" rows="7">${esc(q.email_body || (isArch(q) ? `Hi ${c.first_name},\n\nThank you for the opportunity to quote your window film project. ${opts.length > 1 ? `You'll find ${opts.length} film options` : 'You will find the pricing'} for ${q.coverage || 'the measured glass'} at the link below, and you can accept online. A detailed proposal with the full glass takeoff is available on request.\n\nQuestions? Call or text ${st.business_phone}.\n\n${st.business_name}` : null) || `Hi ${c.first_name},\n\nThanks for reaching out! ${opts.length > 1 ? `Here are ${opts.length} options` : 'Here is your quote'} for ${vehicleOf(q) ? 'your ' + vehicleOf(q) : 'your vehicle'}. You can review and accept online with the button below, then pick a time that works for you.\n\nAny questions, just text or call ${st.business_phone}.\n\n${st.business_name}`)}</textarea></label>
     <p class="hint">The email includes a secure link where the customer can view the options and accept.</p></form>`,
     foot: '<button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-go>' + icon('send') + 'Send quote</button>' });
   s.$('[data-x]').onclick = () => s.close();
@@ -202,7 +208,7 @@ export function openInvoice(bookingId) {
   const b = byId('bookings', bookingId); if (!b) return toast('Appointment not found', 'err');
   const c = customerOf(b), t = bookingTotals(b), pays = paymentsFor(b.id), stripe = store.stripe_checkout_invoices.filter(x => x.booking_id === b.id);
   const lines = t.lines.length ? t.lines : [];
-  const s = sheet({ title: invoiceNo(b), wide: true, sub: `${esc(fullName(c))} · ${esc(vehicleOf(b))} · ${dateLabel(b.appointment_date, { month: 'short', day: 'numeric', year: 'numeric' })}`, body: `
+  const s = sheet({ title: invoiceNo(b), wide: true, sub: esc([fullName(c), vehicleOf(b), dateLabel(b.appointment_date, { month: 'short', day: 'numeric', year: 'numeric' })].filter(Boolean).join(' · ')), body: `
     <h3 class="sec-title">Line items</h3>
     <div class="lines" id="lines">${(lines.length ? lines : [{ id: '', description: b.service + (b.tint_package ? ' – ' + b.tint_package : '') + (b.preferred_shade ? ' ' + b.preferred_shade : ''), quantity: 1, unit_price: Number(b.quoted_price) || 0 }])
       .map(l => lineRow(l)).join('')}</div>
@@ -256,8 +262,10 @@ export function openInvoice(bookingId) {
   s.$$('[data-copy]').forEach(btn => btn.onclick = () => { navigator.clipboard?.writeText(btn.dataset.copy).then(() => toast('Payment link copied')); });
   s.$('[data-a=pay]').onclick = () => recordPayment(b, calc().bal, reopen);
   s.$('[data-a=stripe]').onclick = e => busy(e.currentTarget, async () => {
-    const v = await saveInvoice(), cents = Math.round(v.bal * 100);
-    if (cents < 50) throw new Error('Balance due must be at least $0.50.');
+    const v = await saveInvoice();
+    const amount = await chooseAmount(byId('bookings', b.id), v.bal, t.paid); if (amount == null) return;
+    const cents = Math.round(amount * 100);
+    if (cents < 50) throw new Error('Amount must be at least $0.50.');
     const data = await invoke('create-stripe-checkout', { booking_id: b.id, amount_cents: cents });
     if (!data?.url) throw new Error('Stripe did not return a link.');
     const out = s.$('#stripeOut');
@@ -265,8 +273,8 @@ export function openInvoice(bookingId) {
       <span class="row-actions"><button class="btn ghost sm" data-cp>${icon('link')}Copy</button>${c?.phone ? `<a class="btn ghost sm" href="sms:+1${String(c.phone).replace(/\D/g, '').slice(-10)}&body=${encodeURIComponent(`Hi ${c.first_name}, here's your secure payment link from ${settings().business_name}: ${data.url}`)}">${icon('message')}Text it</a>` : ''}</span>`;
     out.querySelector('[data-cp]').onclick = () => navigator.clipboard?.writeText(data.url).then(() => toast('Link copied'));
     await logActivity('invoice', `Stripe payment link created for ${money(cents / 100, true)}`, { booking_id: b.id, customer_id: b.customer_id });
-    refetchStripe(b.id);
-  }, 'Payment link created');
+    refetchStripe(b.id); toast('Payment link created');
+  });
   const em = s.$('[data-a=email]'); if (em) em.onclick = e => busy(e.currentTarget, async () => {
     const v = await saveInvoice();
     const invoice = { customer: fullName(c), email: c.email, vehicle: vehicleOf(b), date: b.appointment_date, service: v.ls.map(l => l.description).join(', '), price: v.sub, discount: v.disc, tax: v.tax, paid: t.paid, notes: '', total: v.total, balance: v.bal, lines: v.ls };
@@ -310,11 +318,29 @@ export function printInvoice(b) {
     <div class="top"><div><span class="logo"><img src="${location.origin}/media/em-logo-white.webp" height="44" alt=""></span><p class="muted">${esc(st.business_name)}<br>${esc(st.business_phone)} · ${esc(st.business_email)}</p></div>
     <div style="text-align:right"><h1>Invoice</h1><p><b>${invoiceNo(b)}</b><br>${dateLabel(b.appointment_date, { month: 'long', day: 'numeric', year: 'numeric' })}</p></div></div>
     <p><b>Bill to</b><br>${esc(fullName(c))}<br>${esc(phoneFmt(c?.phone))}${c?.email ? '<br>' + esc(c.email) : ''}</p>
-    <p><b>Vehicle</b><br>${esc([vehicleOf(b), b.vehicle_color].filter(Boolean).join(' · '))}${b.vin ? '<br>VIN ' + esc(b.vin) : ''}</p>
+    ${vehicleOf(b) ? `<p><b>Vehicle</b><br>${esc([vehicleOf(b), b.vehicle_color].filter(Boolean).join(' · '))}${b.vin ? '<br>VIN ' + esc(b.vin) : ''}</p>` : b.notes && /^Project:|^Site:/m.test(b.notes) ? `<p><b>Project</b><br>${esc(b.notes.split('\n').filter(l => /^(Project|Site|PO\/Ref):/.test(l)).join(' · '))}</p>` : ''}
     <table><thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Amount</th></tr></thead><tbody>
     ${(t.lines.length ? t.lines : [{ description: b.service, quantity: 1, unit_price: t.sub }]).map(l => `<tr><td>${esc(l.description)}</td><td class="n">${l.quantity}</td><td class="n">${money(l.unit_price, true)}</td><td class="n">${money(l.quantity * l.unit_price, true)}</td></tr>`).join('')}</tbody></table>
     <div class="tot"><div><span>Subtotal</span><span>${money(t.sub, true)}</span></div>${t.discount ? `<div><span>Discount</span><span>−${money(t.discount, true)}</span></div>` : ''}${t.tax ? `<div><span>Tax (${t.taxRate}%)</span><span>${money(t.tax, true)}</span></div>` : ''}
     <div class="g"><span>Total</span><span>${money(t.total, true)}</span></div><div><span>Paid</span><span>${money(t.paid, true)}</span></div><div class="g"><span>Balance due</span><span>${money(t.balance, true)}</span></div></div>
     <p class="muted" style="margin-top:40px">Thank you for choosing ${esc(st.business_name)}.</p><script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);
   w.document.close();
+}
+
+// pick what the Stripe link charges: deposit, full balance or a custom amount
+function chooseAmount(b, balance, paid) {
+  const dep = Math.max(0, Math.round(((Number(b.deposit_amount) || 0) - paid) * 100) / 100);
+  return new Promise(resolve => {
+    let done = false; const fin = v => { if (!done) { done = true; resolve(v); } };
+    const s = sheet({ title: 'Payment link amount', body: `<form id="ca" class="stack">
+      ${dep > 0 ? `<label class="opt-pick"><input type="radio" name="k" value="${dep}" checked><span><b>Deposit</b><small>To lock in the job</small></span><strong>${money(dep, true)}</strong></label>` : ''}
+      <label class="opt-pick"><input type="radio" name="k" value="${balance}" ${dep > 0 ? '' : 'checked'}><span><b>Full balance</b><small>Everything still owed</small></span><strong>${money(balance, true)}</strong></label>
+      <label class="opt-pick"><input type="radio" name="k" value="custom"><span><b>Custom amount</b><small>Progress payment, partial</small></span><input name="custom" type="number" min="0.5" step="0.01" inputmode="decimal" placeholder="0.00" class="mini-in"></label>
+      <p class="hint">Card payments go through your Stripe account. Large commercial payments by card carry Stripe's normal processing fee.</p></form>`,
+      foot: '<button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-go>Create link</button>', onClose: () => fin(null) });
+    s.$('[name=custom]').addEventListener('focus', () => { s.$('[value=custom]').checked = true; });
+    s.$('[data-x]').onclick = () => s.close();
+    s.$('[data-go]').onclick = () => { const k = s.$('[name=k]:checked').value, v = k === 'custom' ? Number(s.$('[name=custom]').value) : Number(k);
+      if (!(v > 0)) return toast('Enter an amount.', 'err'); if (v > balance + 0.001) return toast('That is more than the balance due.', 'err'); fin(v); s.close(); };
+  });
 }
