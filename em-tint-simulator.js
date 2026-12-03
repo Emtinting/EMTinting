@@ -232,6 +232,16 @@
       return true;
     };
     const f = fmt(state.shade.front), r = fmt(state.shade.rear);
+    if (window.EMBooking) {
+      window.EMBooking.send({
+        service: 'Window Tint',
+        wizard: { ewFront: f, ewRear: r, ewBack: r, ewWind: state.shade.wind == null ? 'Not requested' : fmt(state.shade.wind) },
+        form: { preferred_shade: state.shade.front === state.shade.rear ? f : 'Custom / different shades', windshield: state.shade.wind != null },
+        notes: 'Tint simulator look: front ' + f + ', rear ' + r + (state.shade.wind == null ? '' : ', windshield ' + fmt(state.shade.wind)),
+        notesStrip: 'Tint simulator look: [^\\n]*\\n?'
+      });
+      return;
+    }
     const usedWizard = set('ewFront', f);
     if (usedWizard) {
       set('ewRear', r);

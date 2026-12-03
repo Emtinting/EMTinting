@@ -99,6 +99,10 @@ async function boot() {
   };
   // default tint layout once the customer opens the tint tab: 20% on all side and rear glass
   BODY_GLASS.forEach(z => (state.tint[z] = 20));
+  // each page opens the configurator on its own tab: data-mode="tint" | "coverage" | "color"
+  const pageMode = root.dataset.mode;
+  if (pageMode === 'tint') { state.mode = 'tint'; state.incTint = true; state.incPpf = false; }
+  else if (pageMode === 'color') { state.mode = 'color'; state.ppfType = 'color'; }
   readShared();
 
   let cfg;
@@ -519,6 +523,20 @@ async function boot() {
   }
   build.querySelector('.ppf3d-book').addEventListener('click', () => {
     const service = state.incTint ? 'Window Tint' : 'Paint Protection Film (PPF)';
+    if (window.EMBooking) {
+      // multi-page site: hand the build to the booking wizard (on this page or on /booking)
+      const p = { service, wizard: {}, form: {}, notes: buildLines(), notesStrip: '3D build \\(from the EM Tinting configurator\\):[\\s\\S]*?- Build link: \\S+\\n?' };
+      if (state.incTint) {
+        const pct = z => (state.tint[z] == null ? 'None' : state.tint[z] + '%');
+        const pick = zs => { const v = zs.map(z => state.tint[z]).filter(x => x != null); return v.length ? Math.max(...v) + '%' : 'None'; };
+        p.wizard = { ewFilm: film().name, ewFront: pick(['driverFront', 'passengerFront']), ewRear: pick(['driverRear', 'passengerRear']), ewBack: pct('backGlass'), ewWind: state.tint.windshield != null ? state.tint.windshield + '%' : 'Not requested' };
+        const v = tinted().map(z => state.tint[z]);
+        p.form = { tint_package: film().name, windshield: state.tint.windshield != null };
+        if (v.length) p.form.preferred_shade = Math.max(...v) + '%';
+      }
+      window.EMBooking.send(p);
+      return;
+    }
     const svc = document.querySelector(`#emWizard button[data-value="${service}"], .ew-service button[data-value="${service}"]`);
     if (svc) svc.click();
     else {
