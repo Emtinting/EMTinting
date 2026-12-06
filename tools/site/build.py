@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEG = (ROOT / 'tools/site/legacy/index-97434b7.html').read_text()
 SITE = 'https://emtinting.com'
-V = '20261203-9'          # cache-buster for the new shell files
+V = '20261206-1'          # cache-buster for the new shell files
 # Conversion tracking IDs (not secret). Leave blank to keep tracking off.
 TRACK = {'ga4': '', 'ads': '', 'adsLead': '', 'adsBook': '', 'adsCall': '', 'pixel': ''}
 TRACK_JSON = json.dumps(TRACK, separators=(',', ':'))
@@ -38,6 +38,60 @@ RENDER = 'media/web/colored-ppf-3d.jpg'   # real render from the 3D configurator
 
 def img(n, w=800):
     return f'media/web/img_{n}-{w}.jpg'
+
+
+# what each shop photo shows (used as alt text wherever the photo appears)
+PHOTO_ALT = {
+    '1549': 'Black BMW M in the EM Tinting shop during a paint protection film installation',
+    '1540': 'Front-end paint protection film installation on a black BMW at EM Tinting',
+    '1539': 'Black BMW M during paint protection film installation at EM Tinting',
+    '8505': 'Black Ford F-150 with window tint by EM Tinting',
+    '8605': 'Black Chevrolet Silverado with window tint by EM Tinting',
+    '9175': 'Black Tesla Model Y after a finished install at EM Tinting',
+}
+
+
+def variants(src):
+    """[(width, 'media/web/<name>-<w>.webp'), ...] for a local web photo, [] for anything else."""
+    m = re.match(r'media/(?:web/)?(.+?)(?:-(\d+))?\.(?:jpg|jpeg|webp)$', src)
+    if not m:
+        return []
+    out = []
+    for f in (ROOT / 'media/web').glob(m.group(1).lower() + '-*.webp'):
+        w = f.stem.rsplit('-', 1)[1]
+        if w.isdigit():
+            out.append((int(w), 'media/web/' + f.name))
+    return sorted(out)
+
+
+def alt_for(src):
+    m = re.search(r'img_(\d+)', src)
+    if m:
+        return PHOTO_ALT.get(m.group(1), 'EM Tinting')
+    return '3D configurator render of a vehicle in color paint protection film' if 'colored-ppf-3d' in src else 'Polished, glossy car paint after paint correction'
+
+
+def pic(src, alt=None, sizes='100vw', pos='center', eager=False, w=None, h=None):
+    """<img> with a WebP srcset; eager=True for the hero (LCP) image, lazy everywhere else."""
+    alt = alt_for(src) if alt is None else alt
+    v = variants(src)
+    attrs = ''
+    if v:
+        attrs = f' srcset="{", ".join(f"{u} {ww}w" for ww, u in v)}" sizes="{sizes}"'
+        src = next((u for ww, u in v if ww >= 800), v[-1][1])
+    dims = f' width="{w}" height="{h}"' if w else ''
+    load = ' fetchpriority="high"' if eager else ' loading="lazy"'
+    style = f' style="object-position:{pos}"' if pos != 'center' else ''
+    return f'<img src="{src}"{attrs} alt="{alt}"{dims}{load} decoding="async"{style}>'
+
+
+def thumb(src):
+    """320 px WebP thumbnail for the menus (falls back to the original)."""
+    m = re.match(r'media/(?:web/)?(.+?)(?:-\d+)?\.(?:jpg|webp)$', src)
+    return f'media/web/{m.group(1)}-thumb.webp' if m and (ROOT / f'media/web/{m.group(1)}-thumb.webp').exists() else src
+
+
+HERO_SIZES = '(min-width: 900px) min(52vw, 820px), 100vw'
 
 
 # ---------------------------------------------------------------------------- legacy extraction
@@ -132,7 +186,7 @@ def header(slug):
         cur = any(is_cur(h, slug) and '#' not in h for h, *_ in entries) or (key == 'protect' and slug == 'paint-correction') \
             or (key == 'tint' and slug in ('ceramic-window-tint', 'houston-tx-window-tinting', 'richmond-tx-window-tinting', 'katy-tx-window-tinting', 'sugar-land-tx-window-tinting'))
         cards = ''.join(
-            f'<a href="{h}"{" aria-current=page" if is_cur(h, slug) and "#" not in h else ""}><span class="emx-thumb" style="background-image:url(\'{"/" + t if not t.startswith("http") else t}\')"></span><b>{n}</b><small>{d}</small></a>'
+            f'<a href="{h}"{" aria-current=page" if is_cur(h, slug) and "#" not in h else ""}><span class="emx-thumb" style="background-image:url(\'{"/" + thumb(t) if not t.startswith("http") else t}\')"></span><b>{n}</b><small>{d}</small></a>'
             for h, n, d, t in entries)
         items.append(
             f'<li class="has-menu"><button type="button" class="emx-drop{" is-current" if cur else ""}" aria-expanded="false" aria-controls="emx-menu-{key}">{label}{CHEV}</button>'
@@ -143,7 +197,7 @@ def header(slug):
 
     m_items = [f'<li><a class="emx-mlink" href="/"{" aria-current=page" if slug == "index" else ""}>Home</a></li>']
     for key, label, entries, foot in MENUS:
-        subs = ''.join(f'<li><a href="{h}"><span class="emx-thumb" style="background-image:url(\'{"/" + t if not t.startswith("http") else t}\')"></span>{n}</a></li>' for h, n, d, t in entries)
+        subs = ''.join(f'<li><a href="{h}"><span class="emx-thumb" style="background-image:url(\'{"/" + thumb(t) if not t.startswith("http") else t}\')"></span>{n}</a></li>' for h, n, d, t in entries)
         if key == 'protect':
             subs += f'<li><a href="/paint-correction"><span class="emx-thumb" style="background-image:url(\'{CORRECTION_IMG}\')"></span>Paint Correction</a></li>'
         m_items.append(f'<li><button type="button" class="emx-macc" aria-expanded="false" aria-controls="emx-m-{key}">{label}{CHEV}</button><div class="emx-msub" id="emx-m-{key}"><ul>{subs}</ul></div></li>')
@@ -169,12 +223,12 @@ def header(slug):
 FOOTER = f'''<footer class="emx-footer">
 <div class="emx-container">
 <div><a class="emx-brand" href="/" aria-label="EM Tinting home"><img src="media/em-logo-white.webp" width="594" height="400" alt="EM Tinting"></a>
-<p>Automotive window tint, paint protection film, ceramic coating and paint correction for drivers in Houston and Richmond, Texas.</p>
+<p>Automotive window tint, paint protection film, ceramic coating and paint correction at our Richmond, TX shop, serving Sugar Land, Katy and Houston.</p>
 <span class="emx-hitek">FILM BY <b>HITEK</b></span></div>
 <div><h2>Services</h2><ul><li><a href="/window-tint">Window Tint</a></li><li><a href="/paint-protection-film">Paint Protection Film</a></li><li><a href="/colored-ppf">Colored PPF</a></li><li><a href="/ceramic-coating">Ceramic Coating</a></li><li><a href="/paint-correction">Paint Correction</a></li><li><a href="/ceramic-window-tint.html">Ceramic Window Tint</a></li></ul></div>
 <div><h2>Company</h2><ul><li><a href="/about">About &amp; Warranty</a></li><li><a href="/gallery">Gallery</a></li><li><a href="/contact">Contact</a></li><li><a href="/booking#book">Book an Appointment</a></li><li><a href="/houston-tx-window-tinting.html">Window Tinting Houston, TX</a></li><li><a href="/richmond-tx-window-tinting.html">Window Tinting Richmond, TX</a></li><li><a href="/sugar-land-tx-window-tinting.html">Window Tinting Sugar Land, TX</a></li><li><a href="/katy-tx-window-tinting.html">Window Tinting Katy, TX</a></li></ul></div>
 <div><h2>Visit</h2><ul><li><a href="{PHONE_HREF}">Call {PHONE}</a></li><li><a href="{SMS}">Text for a quote</a></li><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li><a href="{IG}" target="_blank" rel="noopener noreferrer">Instagram @em_tinting</a></li><li><span>Mon&ndash;Sat appointments at 6:00 PM</span></li></ul></div>
-<div class="emx-footer-bottom"><span>&copy; 2026 EM Tinting &middot; Houston &amp; Richmond, Texas</span><span>HITEK is a trademark of its respective owner.</span></div>
+<div class="emx-footer-bottom"><span>&copy; 2026 EM Tinting &middot; Richmond, Texas</span><span>HITEK is a trademark of its respective owner.</span></div>
 </div>
 </footer>
 <nav class="emx-dock" aria-label="Quick contact"><a href="{PHONE_HREF}">Call</a><a href="{SMS}">Text</a><a class="emx-dock-main" href="/booking#book">Book Now</a></nav>'''
@@ -182,13 +236,15 @@ FOOTER = f'''<footer class="emx-footer">
 BUSINESS = {
     '@type': 'AutomotiveBusiness', '@id': SITE + '/#business', 'name': 'EM Tinting', 'url': SITE + '/',
     'telephone': '+1-346-804-9135', 'email': EMAIL, 'sameAs': [IG],
-    'image': SITE + '/' + img(1549, 1600),
+    'image': SITE + '/' + img(1549, 1600), 'logo': SITE + '/media/em-logo-white.png', 'hasMap': MAPS,
+    'address': {'@type': 'PostalAddress', 'addressLocality': 'Richmond', 'addressRegion': 'TX', 'addressCountry': 'US'},
     'areaServed': [{'@type': 'City', 'name': 'Houston', 'containedInPlace': {'@type': 'State', 'name': 'Texas'}},
                    {'@type': 'City', 'name': 'Richmond', 'containedInPlace': {'@type': 'State', 'name': 'Texas'}},
                    {'@type': 'City', 'name': 'Sugar Land', 'containedInPlace': {'@type': 'State', 'name': 'Texas'}},
-                   {'@type': 'City', 'name': 'Katy', 'containedInPlace': {'@type': 'State', 'name': 'Texas'}}],
+                   {'@type': 'City', 'name': 'Katy', 'containedInPlace': {'@type': 'State', 'name': 'Texas'}}]
+                  + [{'@type': 'City', 'name': n, 'containedInPlace': {'@type': 'State', 'name': 'Texas'}} for n in ('Rosenberg', 'Fulshear', 'Needville')],
     'description': 'Professional automotive window tint, paint protection film, colored PPF, ceramic coating and paint correction for Richmond, Sugar Land, Katy and Houston, Texas.',
-    'openingHours': ['Mo-Sa 18:00-18:30'], 'priceRange': '$$',
+    'priceRange': '$$',
     'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'Window tint and paint protection', 'itemListElement': [
         {'@type': 'Offer', 'itemOffered': {'@type': 'Service', 'name': n}, 'priceSpecification': {'@type': 'PriceSpecification', 'minPrice': p, 'priceCurrency': 'USD'}}
         for n, p in [('HITEK Carbon window tint', 160), ('HITEK Ceramic IR window tint', 300), ('HITEK Ceramic Plus window tint', 450),
@@ -257,8 +313,10 @@ def page(slug, *, title, desc, body, trail=None, schema=(), legacy=False, css=()
     path = path if path is not None else ('/' if slug == 'index' else '/' + slug)
     url = SITE + path
     og_img = SITE + '/' + (og_img or img(1549, 1600))
-    graph = [BUSINESS, {'@type': 'WebPage', '@id': url + '#webpage', 'url': url, 'name': title, 'description': desc,
-                        'isPartOf': {'@type': 'WebSite', 'name': 'EM Tinting', 'url': SITE + '/'}, 'about': {'@id': SITE + '/#business'}}]
+    graph = [BUSINESS, {'@type': 'WebSite', '@id': SITE + '/#website', 'name': 'EM Tinting', 'url': SITE + '/', 'publisher': {'@id': SITE + '/#business'}},
+             {'@type': 'WebPage', '@id': url + '#webpage', 'url': url, 'name': html.unescape(title), 'description': desc, 'inLanguage': 'en-US',
+              'isPartOf': {'@id': SITE + '/#website'}, 'about': {'@id': SITE + '/#business'},
+              **({'primaryImageOfPage': {'@type': 'ImageObject', 'url': og_img}} if og_img else {})}]
     if trail:
         graph.append(crumbs_ld(trail))
     graph += list(schema)
@@ -284,7 +342,9 @@ def page(slug, *, title, desc, body, trail=None, schema=(), legacy=False, css=()
 <meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{og_img}">
+<meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{og_img}">
 {REDIRECT if redirect else ''}
 {'<base href="/">' if slug == '404' else ''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -311,8 +371,8 @@ def page(slug, *, title, desc, body, trail=None, schema=(), legacy=False, css=()
 '''
 
 
-def phero(trail, eyebrow, h1, lead, media=None, actions=None, pills=None, pos='center', compact=False):
-    m = f'<div class="emx-phero-media" style="background-image:url(\'{media}\');background-position:{pos}"></div>' if media else ''
+def phero(trail, eyebrow, h1, lead, media=None, actions=None, pills=None, pos='center', compact=False, alt=None):
+    m = f'<div class="emx-phero-media">{pic(media, alt, HERO_SIZES, pos, eager=True)}</div>' if media else ''
     acts = actions if actions is not None else '<a class="emx-btn emx-btn-lg" href="/booking#book">Book Now</a><a class="emx-btn-ghost emx-btn-lg" href="/booking#book">Request a Quote</a>'
     pl = ('<nav class="emx-pills" aria-label="On this page">' + ''.join(f'<a href="{h}">{n}</a>' for h, n in pills) + '</nav>') if pills else ''
     return f'''<section class="emx-phero{' has-media' if media else ''}{' is-compact' if compact else ''}">{m}<div class="emx-container">
@@ -360,12 +420,12 @@ SERVICE_CARDS = [
     ('/paint-correction', 'Paint Correction', 'By quote', 'Machine polishing to reduce swirls, light scratches and haze.', CORRECTION_IMG, '', 'center'),
 ]
 cards = ''.join(
-    f'''<a class="emx-card {cls}" href="{h}" data-reveal data-reveal-delay="{i % 3}"><span class="emx-card-img" style="background-image:url('{im}');background-position:{pos}"></span>
+    f'''<a class="emx-card {cls}" href="{h}" data-reveal data-reveal-delay="{i % 3}"><span class="emx-card-img">{pic(im, '', '(min-width: 900px) 50vw, 100vw', pos)}</span>
 <span class="emx-card-tag">{tag}</span><h3>{n}</h3><p>{d}</p><span class="emx-card-go">Explore <i aria-hidden="true">&rarr;</i></span></a>'''
     for i, (h, n, tag, d, im, cls, pos) in enumerate(SERVICE_CARDS))
 
 home_body = f'''<section class="emx-hero">
-<div class="emx-hero-media" style="background-image:url('{img(1549, 1600)}')" role="img" aria-label="Black BMW M in the EM Tinting shop during a paint protection film installation"></div>
+<div class="emx-hero-media">{pic(img(1549, 1600), sizes=HERO_SIZES, eager=True)}</div>
 <div class="emx-hero-inner">
 <p class="emx-eyebrow">Houston &amp; Richmond, Texas</p>
 <h1 class="emx-h1">Precision film.<br><em>Flawless</em> finish.</h1>
@@ -375,10 +435,10 @@ home_body = f'''<section class="emx-hero">
 </div><span class="emx-scroll-cue" aria-hidden="true"></span>
 </section>
 <div class="emx-container"><div class="emx-stats" data-reveal>
-<div><b>Heat rejection</b><span>Ceramic films with up to 92% infrared rejection.*</span></div>
-<div><b>UV protection</b><span>Up to 99.9% UVA and UVB rejection on ceramic films.</span></div>
+<div><b>Heat rejection</b><span>HITEK Ceramic Plus rejects up to 90% of infrared heat.</span></div>
+<div><b>UV protection</b><span>Up to 99% UV rejection on every film we install.</span></div>
 <div><b>Paint protection</b><span>Clear and colored PPF against chips and road debris.</span></div>
-<div><b>Local</b><span>Proudly serving Houston and Richmond drivers.</span></div>
+<div><b>Local</b><span>Richmond shop serving Sugar Land, Katy and Houston.</span></div>
 </div></div>
 <section class="emx-section"><div class="emx-container">
 <div class="emx-head-row" data-reveal><div><p class="emx-eyebrow">Services</p><h2 class="emx-h2">What we <em>do</em>.</h2></div>
@@ -386,7 +446,7 @@ home_body = f'''<section class="emx-hero">
 <div class="emx-cards">{cards}</div>
 </div></section>
 <section class="emx-section"><div class="emx-container"><div class="emx-band">
-<div class="emx-band-media" style="background-image:url('{RENDER}')" data-reveal role="img" aria-label="3D configurator render of a vehicle wrapped in color paint protection film"></div>
+<div class="emx-band-media" data-reveal>{pic(RENDER, sizes='(min-width: 900px) 50vw, 100vw')}</div>
 <div data-reveal data-reveal-delay="1"><p class="emx-eyebrow">3D configurator</p><h2 class="emx-h2">Build it. <em>See it.</em> Book it.</h2>
 <p class="emx-lead">Spin a real 3D vehicle, choose clear PPF coverage or color PPF, and set a different tint shade on every window. Compare heat rejection, see your starting price and send the build straight to booking.</p>
 <ul><li>Clear PPF coverage: Full Front, Track, Full Body</li><li>Color PPF in gloss, satin and matte</li><li>Nine individually tinted windows with a heat comparison</li><li>Try it on a photo of your own car</li></ul>
@@ -402,16 +462,16 @@ home_body = f'''<section class="emx-hero">
 <section class="emx-section"><div class="emx-container">
 <div class="emx-head-row" data-reveal><div><p class="emx-eyebrow">Recent work</p><h2 class="emx-h2">From the <em>shop</em>.</h2></div><a class="emx-link-arrow" href="/gallery">View the gallery &rarr;</a></div>
 <div class="emx-strip">
-<a href="/gallery" data-reveal><figure><img loading="lazy" src="{img(1539)}" alt="Black BMW M during paint protection film installation at EM Tinting" width="800" height="1067"><figcaption><span>BMW M<small>Paint protection film</small></span></figcaption></figure></a>
-<a href="/gallery" data-reveal data-reveal-delay="1"><figure><img loading="lazy" src="{img(8605)}" alt="Black Chevrolet Silverado with window tint by EM Tinting" width="800" height="1067"><figcaption><span>Chevrolet Silverado<small>Window tint</small></span></figcaption></figure></a>
-<a href="/gallery" data-reveal data-reveal-delay="2"><figure><img loading="lazy" src="{img(8505)}" alt="Black Ford F-150 with window tint by EM Tinting" width="800" height="1067"><figcaption><span>Ford F-150<small>Window tint</small></span></figcaption></figure></a>
+<a href="/gallery" data-reveal><figure>{pic(img(1539), sizes="(min-width: 900px) 33vw, 100vw", w=800, h=1067)}<figcaption><span>BMW M<small>Paint protection film</small></span></figcaption></figure></a>
+<a href="/gallery" data-reveal data-reveal-delay="1"><figure>{pic(img(8605), sizes="(min-width: 900px) 33vw, 100vw", w=800, h=1067)}<figcaption><span>Chevrolet Silverado<small>Window tint</small></span></figcaption></figure></a>
+<a href="/gallery" data-reveal data-reveal-delay="2"><figure>{pic(img(8505), sizes="(min-width: 900px) 33vw, 100vw", w=800, h=1067)}<figcaption><span>Ford F-150<small>Window tint</small></span></figcaption></figure></a>
 </div></div></section>
 {LOCAL}
 {cta('Your car. <em>Protected.</em>')}'''
 
 pages['index'] = page('index', redirect=True, intro=True,
-    title='EM Tinting | Window Tint &amp; PPF in Richmond &amp; Houston, TX',
-    desc='Premium automotive window tint, paint protection film, colored PPF and ceramic coating in Richmond and Houston, TX. HITEK films, 3D configurator and online booking.',
+    title='Window Tint &amp; PPF in Richmond &amp; Houston, TX | EM Tinting',
+    desc='HITEK window tint, ceramic tint, paint protection film and ceramic coating in Richmond, TX, serving Sugar Land, Katy and Houston. See prices and book online.',
     body=home_body, og_img=img(1549, 1600))
 
 # ---------------------------------------------------------------------------- window tint
@@ -486,8 +546,8 @@ tint_body = phero([('/', 'Home'), ('/window-tint', 'Window Tint')], 'Window tint
 {LOCAL}
 {cta('Pick your film. <em>We&rsquo;ll do the rest.</em>')}'''
 pages['window-tint'] = page('window-tint', legacy=True, css=[C_SIM, C_3D, f'em-tint-compare.css?v={V}'],
-    title='Window Tinting in Richmond &amp; Houston, TX | Ceramic Tint | EM Tinting',
-    desc='Car window tinting in Richmond and Houston, TX. HITEK Carbon from $160, Ceramic IR from $300 and Ceramic Plus from $450. Compare films, preview shades and book online.',
+    title='Car Window Tinting in Richmond &amp; Houston, TX | EM Tinting',
+    desc='Car window tinting in Richmond and Houston, TX: HITEK Carbon from $160, Ceramic IR from $300, Ceramic Plus from $450. Compare films and preview shades.',
     trail=[('/', 'Home'), ('/window-tint', 'Window Tint')], og_img=img(8505, 1600), body=tint_body,
     schema=[service_ld('Automotive window tinting', 'Window tinting', SITE + '/window-tint', 'HITEK Carbon, Ceramic IR and Ceramic Plus window film installation for cars, trucks and SUVs.'),
             {'@type': 'FAQPage', 'mainEntity': tint_faq}],
@@ -548,8 +608,8 @@ ppf_body = phero([('/', 'Home'), ('/paint-protection-film', 'Paint Protection Fi
 <div class="emx-hero-actions"><a class="emx-btn" href="/colored-ppf">Explore colored PPF</a></div></div></div></div></section>
 {cta('Protect it <em>before</em> the first chip.')}'''
 pages['paint-protection-film'] = page('paint-protection-film', legacy=True, css=[C_3D, f'em-ppf-cinema.css?v={V}'],
-    title='Paint Protection Film (PPF) in Richmond &amp; Houston, TX | EM Tinting',
-    desc='HITEK clear paint protection film in Richmond and Houston, TX. Full Front from $1,600, Track Package from $1,900, Full Body from $6,000. See coverage in 3D and book online.',
+    title='Paint Protection Film in Richmond &amp; Houston, TX | EM Tinting',
+    desc='HITEK clear paint protection film in Richmond and Houston, TX: Full Front from $1,600, Track Package from $1,900, Full Body from $6,000. See coverage in 3D.',
     trail=[('/', 'Home'), ('/paint-protection-film', 'Paint Protection Film')], og_img=img(1540, 1600), body=ppf_body,
     schema=[service_ld('Paint protection film installation', 'Paint protection film', SITE + '/paint-protection-film', 'Clear HITEK paint protection film: Partial Front, Full Front, Track Package and Full Body coverage.'),
             {'@type': 'FAQPage', 'mainEntity': ppf_faq},
@@ -575,8 +635,8 @@ color_body = phero([('/', 'Home'), ('/paint-protection-film', 'Paint Protection 
 {PHOTO}
 {cta('Make it <em>yours</em>.')}'''
 pages['colored-ppf'] = page('colored-ppf', legacy=True, css=[C_3D, C_PP],
-    title='Colored PPF &amp; Color Change Film in Richmond &amp; Houston, TX | EM Tinting',
-    desc='Colored paint protection film in gloss, satin and matte for Richmond and Houston, TX drivers. Preview colors in our 360° 3D configurator and on a photo of your own car.',
+    title='Colored PPF &amp; Color Change Film in Richmond, TX | EM Tinting',
+    desc='Color-change paint protection film in gloss, satin and matte for Richmond, Sugar Land, Katy and Houston. Preview colors on a 3D car or a photo of yours.',
     trail=[('/', 'Home'), ('/paint-protection-film', 'Paint Protection Film'), ('/colored-ppf', 'Colored PPF')], og_img=RENDER, body=color_body,
     schema=[service_ld('Colored paint protection film', 'Color paint protection film', SITE + '/colored-ppf', 'Color-change paint protection film in gloss, satin and matte finishes, quoted per vehicle.')],
     scripts=f'{S_3D}\n{S_PP}')
@@ -590,7 +650,7 @@ def svc_page(slug, sec, name, h1, lead, media, pos, desc, title, stype, sdesc):
 
 pages['ceramic-coating'] = svc_page('ceramic-coating', CERAMIC, 'Ceramic Coating', 'Ceramic <em>coating</em>.',
     'A glossier finish and easier washing with a coating that helps water bead and roll off.', img(9175, 1600), 'center 65%',
-    'Ceramic coating in Richmond and Houston, TX. EM Tinting prepares the paint and applies a protective coating for gloss and easier washing. Request a quote online.',
+    'Ceramic coating in Richmond and Houston, TX. We prep the paint and apply a protective coating for deeper gloss and easier washing. Request a quote online.',
     'Ceramic Coating in Richmond &amp; Houston, TX | EM Tinting', 'Ceramic coating', 'Paint preparation and ceramic coating application, quoted per vehicle.')
 pages['paint-correction'] = svc_page('paint-correction', CORRECTION, 'Paint Correction', 'Paint <em>correction</em>.',
     'Machine polishing to reduce swirl marks, light scratches and haze, and bring back the clarity and gloss of your paint.', CORRECTION_IMG, 'center',
@@ -607,7 +667,7 @@ GAL = [
     ('9175', 'tint', 'Tesla Model Y', 'Finished delivery'),
 ]
 gal = ''.join(
-    f'<a href="{img(n, 1600)}" data-tags="{t}" data-caption="{v} &middot; {c}" data-reveal data-reveal-delay="{i % 3}"><figure><img loading="lazy" src="{img(n)}" alt="Black {v} &ndash; {c.lower()} by EM Tinting" width="800" height="1067"><figcaption><span>{v}<small>{c}</small></span></figcaption></figure></a>'
+    f'<a href="media/web/img_{n}-1600.webp" data-tags="{t}" data-caption="{v} &middot; {c}" data-reveal data-reveal-delay="{i % 3}"><figure>{pic(img(n), f"Black {v} &ndash; {c.lower()} by EM Tinting", "(min-width: 900px) 33vw, 50vw", w=800, h=1067)}<figcaption><span>{v}<small>{c}</small></span></figcaption></figure></a>'
     for i, (n, t, v, c) in enumerate(GAL))
 gallery_body = phero([('/', 'Home'), ('/gallery', 'Gallery')], 'Our work', 'Recent <em>work</em>.',
     'Photos from the EM Tinting shop. Follow us on Instagram for the latest installs.', media=img(1539, 1600), pos='center 40%',
@@ -618,8 +678,8 @@ gallery_body = phero([('/', 'Home'), ('/gallery', 'Gallery')], 'Our work', 'Rece
 <p class="emx-lead" style="max-width:none;margin-top:26px;font-size:14px">Photos supplied by EM Tinting. See <a class="emx-link-arrow" href="{IG}" target="_blank" rel="noopener noreferrer">our Instagram</a> for more recent work.</p>
 </div></section>
 {cta('Want yours <em>next</em>?')}'''
-pages['gallery'] = page('gallery', title='Window Tint &amp; PPF Gallery | Richmond &amp; Houston, TX | EM Tinting',
-    desc='Recent window tint and paint protection film work by EM Tinting in Richmond and Houston, TX. Trucks, SUVs and performance cars.',
+pages['gallery'] = page('gallery', title='Window Tint &amp; PPF Gallery | EM Tinting, Richmond, TX',
+    desc='Recent window tint and paint protection film work from the EM Tinting shop in Richmond, TX: Ford F-150, Chevrolet Silverado, Tesla Model Y and BMW M.',
     trail=[('/', 'Home'), ('/gallery', 'Gallery')], og_img=img(1539, 1600), body=gallery_body,
     schema=[{'@type': 'ImageGallery', 'name': 'EM Tinting recent work', 'image': [SITE + '/' + img(n, 1600) for n, *_ in GAL]}])
 
@@ -642,13 +702,13 @@ about_body = phero([('/', 'Home'), ('/about', 'About')], 'About EM Tinting', 'De
 <article class="emx-tile" data-reveal data-reveal-delay="1"><h3>Paint protection film</h3><p>We explain washing, curing and the warranty for the specific film quoted, so you know exactly what&rsquo;s covered.</p><p style="margin-top:14px"><a href="/paint-protection-film#ppf-care">PPF installation &amp; care &rarr;</a></p></article>
 </div></div></section>
 <section class="emx-section"><div class="emx-container"><div class="emx-band">
-<div class="emx-band-media" style="background-image:url('{img(1540, 1600)}');background-position:center 55%" data-reveal role="img" aria-label="Front-end PPF installation on a black BMW at EM Tinting"></div>
+<div class="emx-band-media" data-reveal>{pic(img(1540, 1600), sizes='(min-width: 900px) 50vw, 100vw', pos='center 55%')}</div>
 <div data-reveal data-reveal-delay="1"><p class="emx-eyebrow">Films</p><h2 class="emx-h2">Film by <em>HITEK</em>.</h2>
 <p class="emx-lead">We install HITEK window films (Carbon, Ceramic IR and Ceramic Plus) and HITEK paint protection film. Performance varies by product, shade and glass; ask us for the applicable HITEK specifications.</p>
 <ul><li>Appointments Monday through Saturday at 6:00 PM</li><li>Serving Houston and Richmond, Texas</li><li>Quotes confirmed for your exact vehicle</li></ul>
 <div class="emx-hero-actions"><a class="emx-btn" href="/booking#book">Book Now</a><a class="emx-btn-ghost" href="/contact">Contact us</a></div></div></div></div></section>
 {cta()}'''
-pages['about'] = page('about', title='About EM Tinting | Quality Standards &amp; Warranty | Richmond &amp; Houston, TX',
+pages['about'] = page('about', title='About EM Tinting | Window Tint &amp; PPF Shop in Richmond, TX',
     desc='About EM Tinting: HITEK window tint and paint protection film installers serving Richmond and Houston, TX. Our installation standards and warranty coverage.',
     trail=[('/', 'Home'), ('/about', 'About')], body=about_body,
     schema=[{'@type': 'AboutPage', 'name': 'About EM Tinting', 'url': SITE + '/about', 'about': {'@id': SITE + '/#business'}}])
@@ -668,11 +728,11 @@ contact_body = phero([('/', 'Home'), ('/contact', 'Contact')], 'Contact', 'Let&r
 <iframe class="emx-map" title="Map: EM Tinting, Richmond, Texas" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=EM+Tinting+Richmond+Texas&amp;output=embed"></iframe>
 <div data-reveal><p class="emx-eyebrow">Hours &amp; location</p><h2 class="emx-h2">Visit the <em>shop</em>.</h2>
 <p class="emx-lead">Shop appointments for drivers throughout Houston and Richmond, Texas. Your appointment is confirmed after we review your request.</p>
-<dl class="emx-hours" style="margin-top:26px"><div><dt>Monday &ndash; Saturday</dt><dd>6:00 PM appointments</dd></div><div><dt>Sunday</dt><dd>Closed</dd></div><div><dt>Service area</dt><dd>Houston &amp; Richmond, TX</dd></div></dl>
+<dl class="emx-hours" style="margin-top:26px"><div><dt>Monday &ndash; Saturday</dt><dd>6:00 PM appointments</dd></div><div><dt>Sunday</dt><dd>Closed</dd></div><div><dt>Service area</dt><dd>Richmond, Sugar Land, Katy, Houston &amp; Fort Bend County</dd></div></dl>
 <div class="emx-hero-actions"><a class="emx-btn" href="{MAPS}" target="_blank" rel="noopener noreferrer">Get directions</a><a class="emx-btn-ghost" href="/booking#book">Book Now</a></div></div>
 </div></div></section>
 {LOCAL}'''
-pages['contact'] = page('contact', title='Contact EM Tinting | Window Tint &amp; PPF in Richmond &amp; Houston, TX',
+pages['contact'] = page('contact', title='Contact EM Tinting | Window Tint &amp; PPF in Richmond, TX',
     desc='Contact EM Tinting in Richmond, TX: call or text 346-804-9135 or email emtinting@yahoo.com. Appointments Monday to Saturday for Houston and Richmond drivers.',
     trail=[('/', 'Home'), ('/contact', 'Contact')], body=contact_body,
     schema=[{'@type': 'ContactPage', 'name': 'Contact EM Tinting', 'url': SITE + '/contact', 'about': {'@id': SITE + '/#business'}}])
@@ -687,8 +747,8 @@ booking_body = phero([('/', 'Home'), ('/booking', 'Booking')], 'Book an appointm
 {BOOKING_SECTION}
 {FAQ_SECTION}'''
 pages['booking'] = page('booking', legacy=True, body_class='emx-legacy-booking',
-    title='Book Window Tint or PPF | Request a Quote | EM Tinting Richmond &amp; Houston',
-    desc='Book window tint, paint protection film, ceramic coating or paint correction with EM Tinting in Richmond and Houston, TX. Choose a date and request your quote online.',
+    title='Book Window Tint or PPF Online | EM Tinting, Richmond, TX',
+    desc='Book window tint, paint protection film, ceramic coating or paint correction at EM Tinting in Richmond, TX. Pick your service and date and we’ll confirm.',
     trail=[('/', 'Home'), ('/booking', 'Booking')], body=booking_body,
     schema=[{'@type': 'FAQPage', 'mainEntity': faq_items(FAQ_SECTION)},
             {'@type': 'ReserveAction', 'target': SITE + '/booking', 'name': 'Book an appointment', 'provider': {'@id': SITE + '/#business'}}],
@@ -732,8 +792,7 @@ def wrap_local(fname):
                 trail=[('/', 'Home'), ('/window-tint', 'Window Tint'), ('/' + fname, html.unescape(name))], schema=[ld])
 
 
-for f in ['houston-tx-window-tinting.html', 'richmond-tx-window-tinting.html', 'ceramic-window-tint.html']:
-    pages[f[:-5]] = wrap_local(f)
+# Richmond, Houston and ceramic tint now have their own generated content below (wrap_local is kept only for reference).
 
 # ---------------------------------------------------------------------------- instant quote section
 def quote_section(service='', h2='Your price in <em>30 seconds.</em>', lead='Choose a service and your vehicle to see your starting price instantly. Send it to yourself, or book a time right away.'):
@@ -758,28 +817,83 @@ def add_quote(slug, text):
     return text.replace(f'<script src="em-site.js?v={V}"></script>', f'<script src="em-site.js?v={V}"></script>\n<script src="em-quote.js?v={V}" defer></script>', 1)
 
 
-# ---------------------------------------------------------------------------- city pages (Katy, Sugar Land)
+# ---------------------------------------------------------------------------- city pages (one per city, each with its own content)
+# Shared facts (prices, film specs) stay short and link to /window-tint; everything else is written for that city.
+FILM_SUMMARY = ''.join(
+    f'<article class="emx-tile" data-reveal data-reveal-delay="{i}"><span class="emx-num">{f["tier"]}</span><h3>{f["name"]}</h3>'
+    f'<p>Up to {f["ir"]}% infrared rejection &middot; {f["uv"]}% UV</p><span class="emx-price">From ${f["price"]} <small>starting price</small></span></article>'
+    for i, f in enumerate(TINT_FILMS))
+OTHER_SVCS = ('<a href="/paint-protection-film">paint protection film</a>, <a href="/colored-ppf">colored PPF</a>, '
+              '<a href="/ceramic-coating">ceramic coating</a> and <a href="/paint-correction">paint correction</a>')
 CITIES = {
-    'katy-tx-window-tinting': dict(
-        city='Katy', media=img(8505, 1600),
-        title='Window Tinting in Katy, TX | Ceramic Tint &amp; PPF | EM Tinting',
-        desc='Window tinting, ceramic tint and paint protection film for Katy, TX drivers. HITEK Carbon from $160, Ceramic IR from $300, Ceramic Plus from $450. Instant quote and online booking.',
-        intro='Katy drivers come to EM Tinting for HITEK window tint, clear and colored paint protection film, and ceramic coating. Pick your film, see your price instantly and book a shop appointment online.',
+    'richmond-tx-window-tinting': dict(
+        city='Richmond', media=img(8505, 1600), alt='Black Ford F-150 with window tint at EM Tinting in Richmond, TX',
+        eyebrow='EM Tinting &middot; Richmond, TX',
+        h1='Window tinting in <em>Richmond</em>, Texas.',
+        title='Window Tinting Richmond, TX | Ceramic Tint &amp; PPF | EM Tinting',
+        desc='Car window tinting, ceramic tint and paint protection film at our Richmond, TX shop. HITEK films from $160, instant online quote and booking.',
+        intro='Richmond is home. Every tint, PPF and coating job we do is installed by appointment at our shop here in Richmond, so local drivers have the shortest trip of anyone.',
         blocks=[
-            ('Ceramic tint for Katy commutes', 'Long drives on I-10 and the Grand Parkway put the sun on your side glass every morning and evening. HITEK Ceramic IR rejects up to 75% of infrared heat, and Ceramic Plus up to 90% at every shade, so you can stay cooler without going darker than you want.'),
-            ('Protect the paint from highway rock chips', 'Highway miles mean rock chips on the hood, bumper and mirrors. Clear paint protection film absorbs those hits before they reach your paint. Full Front coverage starts at $1,600 and our Track Package at $1,900.'),
-            ('Coming from Katy', 'All installs happen at our shop in Richmond, TX, a short drive from Katy on the Grand Parkway (SH-99). Choose your date and time online and we&rsquo;ll confirm everything by text.'),
-        ]),
+            ('Your local tint shop', 'No dealership markup or middleman. You talk to the installer, pick your film and shade, and your vehicle stays with us in Richmond until the job is done.'),
+            ('Built for Fort Bend summers', 'Open parking lots and long afternoons make the drive home the hottest part of the day. HITEK Ceramic IR and Ceramic Plus target infrared heat, the part of sunlight you feel on your skin and dashboard.'),
+            ('Tint, PPF and coating in one visit', 'Many Richmond customers pair window tint with ' + OTHER_SVCS + '. Booking them together saves you a second trip.'),
+        ],
+        near=['Aliana', 'Harvest Green', 'Long Meadow Farms', 'Pecan Grove', 'Veranda', 'Greatwood', 'Rosenberg', 'Fulshear', 'Needville'],
+        route='Our shop is in Richmond, TX, convenient to US-90A, the Grand Parkway (SH-99) and FM 359. The exact address is shared when your appointment is confirmed.',
+        faq=[('How long does window tint take?', 'Most cars are done the same day. Larger SUVs, old tint removal and windshield film take longer. We give you a pick-up time when you drop off.'),
+             ('Can I drive right after tinting?', 'Yes. Keep the windows rolled up for a few days while the film cures. A little haze or small water pockets in that time are normal and dry out on their own.'),
+             ('Do you tint trucks and SUVs?', 'Yes. Trucks and SUVs are a big part of our work, from F-150s and Silverados to Model Ys. Pricing depends on the number of windows.')]),
     'sugar-land-tx-window-tinting': dict(
-        city='Sugar Land', media=img(8605, 1600),
-        title='Window Tinting in Sugar Land, TX | Ceramic Tint &amp; PPF | EM Tinting',
-        desc='Window tinting, ceramic tint and paint protection film for Sugar Land, TX drivers. HITEK Carbon from $160, Ceramic IR from $300, Ceramic Plus from $450. Instant quote and online booking.',
-        intro='Sugar Land drivers trust EM Tinting for HITEK window tint, paint protection film, colored PPF and ceramic coating, right next door in Richmond. See your price instantly and book online.',
+        city='Sugar Land', media=img(8605, 1600), alt='Chevrolet Silverado with ceramic window tint for a Sugar Land, TX driver',
+        eyebrow='EM Tinting &middot; Serving Sugar Land, TX',
+        h1='Window tinting for <em>Sugar Land</em> drivers.',
+        title='Window Tinting Sugar Land, TX | Ceramic Tint &amp; PPF | EM Tinting',
+        desc='Ceramic window tint and paint protection film for Sugar Land, TX drivers, installed at our nearby Richmond shop. Carbon from $160, ceramic from $300.',
+        intro='Sugar Land drivers come to us for HITEK window tint, paint protection film and ceramic coating, installed at our shop just down the road in neighboring Richmond.',
         blocks=[
-            ('Window tint for Sugar Land heat', 'Parking lots and stop-and-go traffic on US-59 / I-69 turn a car into an oven. Our HITEK ceramic films target infrared heat, the part of sunlight you feel on your skin, with up to 90% IR rejection on Ceramic Plus and 99% UV rejection on every film we carry.'),
-            ('Keep a new car looking new', 'Just picked up a new vehicle? Paint protection film on the high-impact areas keeps chips and scuffs off the paint, and a ceramic coating makes it easier to wash. Ask us to combine them in one visit.'),
-            ('Minutes from Sugar Land', 'Our shop is in neighboring Richmond, TX, just down US-59 / I-69 from Sugar Land. Book a shop appointment online and we&rsquo;ll confirm your time by text.'),
-        ]),
+            ('Ceramic tint for commuter traffic', 'Stop-and-go traffic on US-59 / I-69 means long stretches with the sun on the glass. Ceramic films cut infrared heat without forcing you to go darker than you want.'),
+            ('Keep a new car looking new', 'Just picked up a new vehicle? Clear paint protection film on the high-impact areas keeps chips and scuffs off the paint, and a ceramic coating makes washing easier. Ask us to combine them.'),
+            ('Lighter shades, real heat control', 'Prefer a factory look? Ceramic IR is available as light as 70%, and Ceramic Plus is rated up to 90% IR rejection at every shade it comes in, so a lighter tint still blocks the heat.'),
+        ],
+        near=['First Colony', 'Telfair', 'Riverstone', 'Sugar Mill', 'New Territory', 'Greatwood', 'Missouri City', 'Stafford'],
+        route='From Sugar Land, head southwest on US-59 / I-69 toward Richmond. Most of Sugar Land is a short drive from our shop, and we confirm the address with your appointment.',
+        faq=[('Is ceramic tint worth it?', 'If you park outside or commute in daytime traffic, usually yes. At the 5% shade, Ceramic IR rejects up to 75% of infrared heat and Ceramic Plus up to 90%, compared with up to 62% for Carbon IR.'),
+             ('Can I tint a leased car?', 'Usually. Check your lease agreement first; many allow window film as long as it meets Texas law.'),
+             ('Do you come to Sugar Land?', 'Installs are done at our Richmond shop, where we can keep the work area clean and controlled for a better result. Sugar Land is a short drive away.')]),
+    'katy-tx-window-tinting': dict(
+        city='Katy', media=img(1549, 1600), alt='Tesla Model Y with window tint and paint protection film for a Katy, TX customer',
+        eyebrow='EM Tinting &middot; Serving Katy, TX',
+        h1='Window tinting for <em>Katy</em> drivers.',
+        title='Window Tinting Katy, TX | Ceramic Tint &amp; PPF | EM Tinting',
+        desc='HITEK window tint and paint protection film for Katy, TX drivers who log highway miles. Ceramic IR from $300, Full Front PPF from $1,600. Book online.',
+        intro='Katy drivers put on highway miles. We help with ceramic window tint that keeps the cabin cooler on the commute, and paint protection film that stops rock chips before they reach the paint.',
+        blocks=[
+            ('Ceramic tint for long commutes', 'Drives on I-10 and the Grand Parkway put the sun on your side glass morning and evening. HITEK Ceramic IR rejects up to 75% of infrared heat, and Ceramic Plus up to 90%.'),
+            ('Stop highway rock chips', 'Highway speed means chips on the hood, bumper and mirrors. Clear PPF absorbs those hits. Full Front coverage starts at $1,600 and the Track Package at $1,900.'),
+            ('Family haulers welcome', 'Third-row SUVs and minivans have more glass to cover. Darker rear shades add privacy for passengers and help shield car seats from direct sun.'),
+        ],
+        near=['Cinco Ranch', 'Cross Creek Ranch', 'Firethorne', 'Grand Lakes', 'Seven Meadows', 'Fulshear', 'Brookshire'],
+        route='Installs happen at our shop in Richmond, TX. From Katy, the Grand Parkway (SH-99) south is the most direct route, and we confirm the address with your appointment.',
+        faq=[('How much is PPF for a commuter car?', 'Clear PPF starts at $1,600 for Full Front coverage and $1,900 for the Track Package. Full Body starts at $6,000. Your exact price depends on the vehicle.'),
+             ('Will tint affect my phone or toll tag?', 'No. Our carbon and ceramic films are non-metallic, so they don&rsquo;t interfere with phone signal, GPS or toll tags.'),
+             ('How dark should I go on an SUV?', 'Front side windows must meet Texas limits, but rear windows on SUVs and minivans can go darker. Many families choose a lighter front with 5% or 20% in the back.')]),
+    'houston-tx-window-tinting': dict(
+        city='Houston', media=img(8505, 1600), alt='Tinted pickup truck by EM Tinting for Houston-area drivers', pos='center 70%',
+        eyebrow='EM Tinting &middot; Serving the Houston area',
+        h1='Window tinting for <em>Houston</em> drivers.',
+        title='Window Tinting Houston, TX | Ceramic Tint &amp; PPF | EM Tinting',
+        desc='Ceramic window tint, windshield film and paint protection film for Houston-area drivers, installed at our Richmond, TX shop. See your price online.',
+        intro='Houston heat is hard on a car and the people in it. Houston-area drivers book with us for ceramic tint, windshield film and paint protection, installed at our shop in Richmond on the southwest side of the metro.',
+        blocks=[
+            ('Made for Houston heat', 'Sun through the glass heats the cabin and fades the interior. Every HITEK film we install blocks up to 99% of UV, and our ceramic films are built to reject infrared heat.'),
+            ('Windshield film', 'A clear UV and heat film across the full windshield keeps your view clear while cutting the heat on your arms and dash. A darker strip along the top is also available.'),
+            ('An easy drive from the west side', 'From west and southwest Houston, our Richmond shop is a straightforward drive on US-59 / I-69 or the Westpark Tollway. Book online and we confirm your time by text.'),
+        ],
+        near=['Westchase', 'Alief', 'Mission Bend', 'Energy Corridor', 'Bellaire', 'Missouri City', 'Stafford'],
+        route='Our shop is in Richmond, TX, southwest of Houston off US-59 / I-69. We share the exact address when your appointment is confirmed.',
+        faq=[('Why drive from Houston to Richmond?', 'You work with one installer from start to finish, get HITEK films at published starting prices and can book online, without a dealership markup.'),
+             ('Is windshield tint legal in Texas?', 'A clear UV or heat-rejection film across the windshield is commonly installed, and a tinted strip along the top is allowed within placement limits. We go over the options for your vehicle before installing.'),
+             ('Do you remove old tint?', 'Yes. Purple, bubbling or peeling film is removed and the glass is cleaned before new film goes on. Ask for removal when you book.')]),
 }
 
 
@@ -787,42 +901,117 @@ def city_page(slug, c):
     fname = slug + '.html'
     trail = [('/', 'Home'), ('/window-tint', 'Window Tint'), ('/' + fname, f'Window Tinting in {c["city"]}, TX')]
     blocks = ''.join(f'<article class="emx-tile" data-reveal data-reveal-delay="{i}"><h3>{h}</h3><p>{p}</p></article>' for i, (h, p) in enumerate(c['blocks']))
-    faq = [(f'How much does window tint cost in {c["city"]}?', 'HITEK Carbon starts at $160, Ceramic IR at $300 and Ceramic Plus at $450. Your exact price depends on the vehicle and which windows you tint. Use the instant quote above to see yours.'),
-           ('Where is the appointment?', f'All work is done at our shop in Richmond, TX, close to {c["city"]}. You choose the date and time when you book online.'),
-           ('What tint is legal in Texas?', 'Texas requires the front side windows to let at least 25% of visible light through the glass and film combined. A clear UV film is allowed across the windshield, and tinted strips along the top are subject to placement limits. We&rsquo;ll help you choose legal shades.')]
+    faq = c['faq']
     faq_html = ''.join(f'<details><summary>{q}</summary><div>{a}</div></details>' for q, a in faq)
-    body = phero(trail, f'EM Tinting &middot; Serving {c["city"]}, TX', f'Window tinting in <em>{c["city"]}</em>, Texas.', c['intro'],
-                 media=c['media'], pos='center 60%', compact=True,
+    near = ''.join(f'<li>{n}</li>' for n in c['near'])
+    others = ' &middot; '.join(f'<a href="/{s}.html">{CITIES[s]["city"]}</a>' for s in CITIES if s != slug)
+    body = phero(trail, c['eyebrow'], c['h1'], c['intro'], media=c['media'], alt=c['alt'], pos=c.get('pos', 'center 60%'), compact=True,
                  actions=f'<a class="emx-btn emx-btn-lg" href="#quote">Get my instant quote</a><a class="emx-btn-ghost emx-btn-lg" href="{PHONE_HREF}">Call {PHONE}</a>') + f'''
 <section class="emx-section"><div class="emx-container"><div class="emx-grid-3">{blocks}</div></div></section>
-{TINT_COMPARE.replace('id="film"', 'id="films"').replace('<span id="compare"></span><span id="film-selector"></span>', '').replace('id="windshield-tint"', '')}
+<section class="emx-section"><div class="emx-container"><div class="emx-head-row" data-reveal><div><p class="emx-eyebrow">HITEK films</p><h2 class="emx-h2">Three films, <em>clear prices.</em></h2></div>
+<p class="emx-lead">HITEK&rsquo;s published ratings at the 5% shade. <a href="/window-tint#film">Compare every film and shade</a> or <a href="/window-tint#tint-simulator">preview shades on a car</a>.</p></div>
+<div class="emx-grid-3">{FILM_SUMMARY}</div></div></section>
+<section class="emx-section"><div class="emx-container" style="max-width:860px" data-reveal><p class="emx-eyebrow">Getting here</p><h2 class="emx-h2">From {c["city"]} to <em>our shop.</em></h2>
+<p class="emx-lead">{c["route"]} <a href="{MAPS}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>.</p>
+<p style="margin-top:18px;color:var(--emx-mute)">Customers often come from nearby communities like:</p><ul class="emx-near">{near}</ul></div></section>
 <section class="emx-section tcx"><div class="emx-container" style="max-width:860px">
 <div class="tcx-head" data-reveal><p class="emx-eyebrow">{c["city"]} questions</p><h2 class="emx-h2">Before you <em>book</em></h2></div>
 <div class="tcx-faq">{faq_html}</div>
-<p style="margin-top:22px;color:var(--emx-mute)">Also serving <a href="/richmond-tx-window-tinting.html">Richmond</a>, <a href="/sugar-land-tx-window-tinting.html">Sugar Land</a>, <a href="/katy-tx-window-tinting.html">Katy</a> and <a href="/houston-tx-window-tinting.html">Houston</a>.</p>
+<p style="margin-top:22px;color:var(--emx-mute)">Texas tint limits and more answers: <a href="/window-tint#tint-guides">tint law &amp; FAQ</a> &middot; <a href="/ceramic-window-tint.html">ceramic vs carbon tint</a>. Also serving {others}.</p>
 </div></section>
 {cta(f'Tint in {c["city"]}? <em>Let&rsquo;s book it.</em>')}'''
     ld = service_ld(f'Window tinting in {c["city"]}, Texas', 'Automotive window tinting', SITE + '/' + fname, html.unescape(c['desc']))
     ld['areaServed'] = [{'@type': 'City', 'name': c['city'], 'containedInPlace': {'@type': 'State', 'name': 'Texas'}}]
     ld_faq = {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': html.unescape(re.sub('<[^>]+>', '', a))}} for q, a in faq]}
-    return page(slug, title=c['title'], desc=html.unescape(c['desc']), body=body, path='/' + fname, trail=trail, schema=[ld, ld_faq],
-                css=[f'em-tint-compare.css?v={V}'], scripts=f'<script src="em-tint-compare.js?v={V}" defer></script>')
+    return page(slug, title=c['title'], desc=html.unescape(c['desc']), body=body, path='/' + fname, trail=trail, schema=[ld, ld_faq], og_img=c['media'], css=[f'em-tint-compare.css?v={V}'])
 
 
 for slug, c in CITIES.items():
     pages[slug] = city_page(slug, c)
 
+
+# ---------------------------------------------------------------------------- ceramic window tint (dedicated guide)
+def _row(label, key, fmt):
+    cells = ''.join(('<td class="is-hl">' if f['key'] != 'carbon' else '<td>') + fmt(f[key]) + '</td>' for f in TINT_FILMS)
+    return f'<tr><th scope="row">{label}</th>{cells}</tr>'
+
+
+CER_TABLE = ('<div class="emx-table-wrap" data-reveal><table class="emx-table"><caption class="emx-sr">HITEK window film comparison at the 5% shade</caption><thead><tr><th scope="col">At the 5% shade</th>'
+             + ''.join(f'<th scope="col">{f["name"]}</th>' for f in TINT_FILMS) + '</tr></thead><tbody>'
+             + _row('Film type', 'tier', str) + _row('Infrared (heat) rejection', 'ir', lambda v: f'Up to {v}%')
+             + _row('Total solar energy rejected', 'tser', lambda v: f'Up to {v}%') + _row('UV rejection', 'uv', lambda v: f'{v}%')
+             + _row('Shades', 'shades', lambda v: ', '.join(f'{x}%' for x in v)) + _row('Starting price', 'price', lambda v: f'${v}')
+             + '</tbody></table></div>')
+CER_FAQ = [('Is ceramic tint darker than regular tint?', 'No. Darkness (visible light transmission) is chosen separately from the film type. Ceramic film rejects heat through its ceramic layer, so a lighter ceramic shade can feel cooler than a darker carbon one.'),
+           ('What is the difference between Ceramic IR and Ceramic Plus?', 'Both are ceramic films. Ceramic IR is rated up to 75% infrared rejection and comes as light as 70%. Ceramic Plus is HITEK&rsquo;s nano-ceramic film, rated up to 90% infrared rejection at every shade it comes in.'),
+           ('Does ceramic tint interfere with my phone or GPS?', 'No. Ceramic and carbon films are non-metallic, so phone signal, GPS, Bluetooth and toll tags work normally.'),
+           ('Will ceramic tint turn purple?', 'Ceramic film is built to stay color-stable; the purple, bubbling tint you see on older cars is usually cheap dyed film. Ask us about the warranty for the film you choose.'),
+           ('Is ceramic tint legal in Texas?', 'Yes, as long as the shade meets Texas limits: front side windows must let at least 25% of visible light through, film and glass combined. See our <a href="/window-tint#tint-guides">tint law guide</a>.')]
+cer_trail = [('/', 'Home'), ('/window-tint', 'Window Tint'), ('/ceramic-window-tint.html', 'Ceramic Window Tint')]
+CER_TILES = [('Heat is infrared', 'Most of the heat you feel through a window is infrared light. Ceramic particles in the film reflect and absorb it, so the cabin and the seats stay cooler.'),
+             ('Shade is your choice', 'How dark the glass looks is a separate choice from how much heat the film blocks. With ceramic you can choose a lighter, legal shade and still get strong heat control.'),
+             ('No signal problems', 'Unlike older metallic films, ceramic and carbon films contain no metal, so they don&rsquo;t interfere with your phone, GPS, radio or toll tag.')]
+cer_tiles = ''.join(f'<article class="emx-tile" data-reveal data-reveal-delay="{i}"><h3>{h}</h3><p>{p}</p></article>' for i, (h, p) in enumerate(CER_TILES))
+cer_faq_html = ''.join(f'<details><summary>{q}</summary><div>{a}</div></details>' for q, a in CER_FAQ)
+cer_cities = ' &middot; '.join(f'<a href="/{s}.html">{CITIES[s]["city"]}</a>' for s in CITIES)
+cer_body = phero(cer_trail, 'Ceramic window tint &middot; Richmond &amp; Houston, TX', 'Ceramic window tint, <em>explained.</em>',
+    'Ceramic film blocks the infrared heat you feel through the glass without needing a darker shade. Compare HITEK Ceramic IR and Ceramic Plus with Carbon IR, then see your price.',
+    media=img(8605, 1600), alt='Chevrolet Silverado with HITEK ceramic window tint by EM Tinting', pos='center 60%', compact=True,
+    actions=f'<a class="emx-btn emx-btn-lg" href="#quote">Get my instant quote</a><a class="emx-btn-ghost emx-btn-lg" href="/window-tint#tint-simulator">Preview shades</a>') + f'''
+<section class="emx-section"><div class="emx-container"><div class="emx-grid-3">{cer_tiles}</div></div></section>
+<section class="emx-section"><div class="emx-container"><div class="emx-head-row" data-reveal><div><p class="emx-eyebrow">Side by side</p><h2 class="emx-h2">Ceramic vs <em>carbon</em> tint.</h2></div>
+<p class="emx-lead">HITEK&rsquo;s published ratings at the 5% shade. Lighter shades reject less total heat; ask us for the numbers at your shade.</p></div>{CER_TABLE}</div></section>
+<section class="emx-section"><div class="emx-container"><div class="emx-grid-2">
+<article class="emx-tile" data-reveal><span class="emx-num">From $300</span><h3>Choose Ceramic IR if&hellip;</h3><p>You want a noticeably cooler daily driver at a mid-range price, or a light shade (as light as 70%) with real infrared rejection.</p><p style="margin-top:16px"><a class="emx-btn" href="/booking#book" data-request-film="HITEK Ceramic IR" data-request-note="HITEK Ceramic IR window tint">Book Ceramic IR</a></p></article>
+<article class="emx-tile" data-reveal data-reveal-delay="1"><span class="emx-num">From $450</span><h3>Choose Ceramic Plus if&hellip;</h3><p>You park in direct sun, drive long distances or carry kids and pets in the back, and want the highest heat rejection we offer at any shade.</p><p style="margin-top:16px"><a class="emx-btn" href="/booking#book" data-request-film="HITEK Ceramic Plus" data-request-note="HITEK Ceramic Plus window tint">Book Ceramic Plus</a></p></article>
+</div></div></section>
+<section class="emx-section tcx"><div class="emx-container" style="max-width:860px">
+<div class="tcx-head" data-reveal><p class="emx-eyebrow">Ceramic tint questions</p><h2 class="emx-h2">Ceramic tint <em>FAQ</em></h2></div>
+<div class="tcx-faq">{cer_faq_html}</div>
+<p style="margin-top:22px;color:var(--emx-mute)">Installed at our Richmond shop for drivers in {cer_cities}.</p>
+</div></section>
+{cta('Feel the <em>difference.</em>')}'''
+pages['ceramic-window-tint'] = page('ceramic-window-tint', path='/ceramic-window-tint.html', css=[f'em-tint-compare.css?v={V}'], trail=cer_trail, body=cer_body, og_img=img(8605, 1600),
+    title='Ceramic Window Tint in Richmond &amp; Houston, TX | EM Tinting',
+    desc='Ceramic vs carbon window tint compared: HITEK Ceramic IR from $300 and Ceramic Plus from $450, installed in Richmond, TX for Houston-area drivers.',
+    schema=[service_ld('Ceramic window tint', 'Window tinting', SITE + '/ceramic-window-tint.html', 'HITEK Ceramic IR and Ceramic Plus window film installation.'),
+            {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': html.unescape(re.sub('<[^>]+>', '', a))}} for q, a in CER_FAQ]}])
+
+def web_photos(text):
+    """Legacy sections still point at the original camera JPEGs (several MB each): serve the responsive WebP set instead."""
+    def sub(m):
+        v = variants(m.group(1))
+        if not v:
+            return m.group(0)
+        src = next((u for w, u in v if w == 800), v[0][1])
+        return f'<img src="{src}" srcset="{", ".join(f"{u} {w}w" for w, u in v)}" sizes="(min-width: 900px) 40vw, 100vw" decoding="async"'
+    return re.sub(r'<img src="(media/IMG_\d+\.jpe?g)"', sub, text)
+
+
 for slug, text in pages.items():
-    text = add_quote(slug, text)
+    text = web_photos(add_quote(slug, text))
     (ROOT / f'{slug}.html').write_text(text)
     print(f'{slug}.html', len(text) // 1024, 'KB')
 
-# ---------------------------------------------------------------------------- sitemap
-SM = [('/', '1.0', 'weekly'), ('/window-tint', '0.9', 'monthly'), ('/paint-protection-film', '0.9', 'monthly'), ('/colored-ppf', '0.8', 'monthly'),
-      ('/ceramic-coating', '0.6', 'monthly'), ('/paint-correction', '0.6', 'monthly'), ('/gallery', '0.6', 'monthly'), ('/about', '0.5', 'yearly'),
-      ('/contact', '0.7', 'yearly'), ('/booking', '0.8', 'monthly'), ('/richmond-tx-window-tinting.html', '0.7', 'monthly'),
-      ('/houston-tx-window-tinting.html', '0.7', 'monthly'), ('/katy-tx-window-tinting.html', '0.7', 'monthly'),
-      ('/sugar-land-tx-window-tinting.html', '0.7', 'monthly'), ('/ceramic-window-tint.html', '0.7', 'monthly')]
-(ROOT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(
-    f'  <url><loc>{SITE}{p}</loc><lastmod>2026-12-03</lastmod><changefreq>{c}</changefreq><priority>{pr}</priority></url>\n' for p, pr, c in SM) + '</urlset>\n')
+# ---------------------------------------------------------------------------- sitemap + robots
+SM = ['/', '/window-tint', '/ceramic-window-tint.html', '/paint-protection-film', '/colored-ppf', '/ceramic-coating', '/paint-correction',
+      '/gallery', '/about', '/contact', '/booking', '/richmond-tx-window-tinting.html', '/sugar-land-tx-window-tinting.html',
+      '/katy-tx-window-tinting.html', '/houston-tx-window-tinting.html']
+LASTMOD = '2026-12-06'
+
+
+def _sm_images(path):
+    f = ROOT / (('index' if path == '/' else path.strip('/').removesuffix('.html')) + '.html')
+    seen = []
+    for x in re.findall(r'<img [^>]*?src="(media/[^"]+)"', f.read_text()):
+        if x not in seen and not x.endswith('.svg') and 'logo' not in x:
+            seen.append(x)
+    return ''.join(f'<image:image><image:loc>{SITE}/{x}</image:loc></image:image>' for x in seen[:10])
+
+
+(ROOT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
+    + ''.join(f'  <url><loc>{SITE}{p}</loc><lastmod>{LASTMOD}</lastmod>{_sm_images(p)}</url>\n' for p in SM) + '</urlset>\n')
+# crm.html, crm-classic.html and payment-result.html carry <meta name="robots" content="noindex"> instead of a Disallow,
+# so Google can crawl them and see the noindex (a blocked URL can still be indexed from links).
+(ROOT / 'robots.txt').write_text('User-agent: *\nAllow: /\n# private CRM app\nDisallow: /crm-pro/\n\nSitemap: ' + SITE + '/sitemap.xml\n')
 print('sitemap.xml', len(SM), 'urls')

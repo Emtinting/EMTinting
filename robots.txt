@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+# private CRM app
+Disallow: /crm-pro/
 
 Sitemap: https://emtinting.com/sitemap.xml

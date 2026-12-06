@@ -349,3 +349,20 @@ nav.emx-pills,nav.emx-dock,nav.emx-crumbs{text-transform:none;letter-spacing:0;f
 /* official logo in header/footer */
 .emx-brand img{display:block;height:44px;width:auto}
 @media (max-width:900px){.emx-brand img{height:38px}}
+
+/* ------------------------------------------------------------------ photos as real <img> (responsive WebP, lazy below the fold) */
+.emx-hero-media>img,.emx-phero-media>img,.emx-card-img>img,.emx-band-media>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.emx-band-media>img{z-index:0}
+.emx-band-media::after{z-index:1}
+/* comparison table (ceramic tint page) */
+.emx-table-wrap{overflow-x:auto;border-radius:20px;box-shadow:0 0 0 1px var(--emx-line);background:var(--emx-panel)}
+.emx-table{width:100%;border-collapse:collapse;min-width:560px;font-size:15px}
+.emx-table th,.emx-table td{padding:14px 18px;text-align:left;border-bottom:1px solid var(--emx-line)}
+.emx-table thead th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--emx-mute);font-weight:600}
+.emx-table tbody th{font-weight:600;color:#fff}
+.emx-table tbody tr:last-child>*{border-bottom:0}
+.emx-table .is-hl{background:rgba(226,26,34,.07)}
+.emx-near{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.emx-near li{padding:7px 13px;border-radius:999px;font-size:14px;color:var(--emx-mute);box-shadow:0 0 0 1px var(--emx-line-2)}
+.emx-lead a:not([class]),.tcx p a:not([class]),.tcx-faq a:not([class]){color:#fff;text-decoration:underline;text-decoration-color:var(--emx-red);text-underline-offset:3px}
+@media (max-width:640px){.emx-table{font-size:14px;min-width:500px}.emx-table th,.emx-table td{padding:12px}}
