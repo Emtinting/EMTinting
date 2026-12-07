@@ -151,7 +151,7 @@ function openNewMenu() {
   const s = sheet({ title: 'Create', body: `<div class="menu-grid">
     <button data-k="appt">${icon('calendar')}<b>Appointment</b><small>Book a vehicle in</small></button>
     <button data-k="customer">${icon('users')}<b>Customer</b><small>Add a contact</small></button>
-    <button data-k="quote">${icon('quote')}<b>Quote</b><small>Up to 3 options</small></button>
+    <button data-k="quote">${icon('quote')}<b>Proposal</b><small>Options with prices &amp; specs</small></button>
     <button data-k="arch">${icon('quote')}<b>Architectural quote</b><small>Commercial glass by sq ft</small></button>
     <button data-k="invoice">${icon('dollar')}<b>Invoice</b><small>Bill a customer &amp; send a pay link</small></button>
   </div>` });

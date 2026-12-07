@@ -583,3 +583,19 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit
   .arch-opt .rate-in{grid-column:1}.arch-opt .opt-total{grid-column:2}
   .arch-opt .check{grid-column:1}.arch-opt [data-rmopt],.arch-opt>span:last-child{grid-column:2;justify-self:end}
 }
+/* proposals */
+.pbox{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 16px}
+.pbox>h3{margin:0 0 10px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--text2)}
+.pbox>.stack,.pbox .field+.field{margin-top:10px}
+.psol{background:var(--panel);border:1px solid var(--line2);border-radius:var(--r);padding:12px;margin-top:12px}
+.psol-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.psol-head b{letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+.psol-head [data-rm]{margin-left:auto}
+.psol-card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.psol-card .grid-2+.grid-2,.psol-card .check{margin-top:8px}
+.psol .field>select+input{margin-top:6px}
+.psol textarea{margin-top:0}
+.psol-price{margin-bottom:8px}
+.prop-frame{display:block;width:100%;height:calc(100dvh - 190px);border:0;border-radius:12px;background:#f4f5f7}
+.sheet.wide:has(.prop-frame){width:min(1100px,100%)}
+@media (max-width:700px){.psol-price{grid-template-columns:1fr 1fr}.psol-price .field:first-child{grid-column:1/-1}.prop-frame{height:calc(100dvh - 210px)}}

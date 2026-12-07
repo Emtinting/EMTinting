@@ -6,6 +6,7 @@ import { customerPicker, vehicleFields, serviceNames, FILMS } from './forms.js';
 import { newAppointmentSheet, openAppointment } from './appointment.js';
 import { isArch, archDetails, archQuoteSheet, scheduleArchJob, printProposal } from './arch.js';
 import { preloadPdf, buildInvoicePdf, sharePdf, pdfName } from './pdf.js';
+import { proposalSheet, proposalPreview, proposalFor } from './proposal.js';
 
 const r2 = n => Math.round(n * 100) / 100;
 const qBadge = q => { const [l, t] = QUOTE_STATUS[q.status] || [q.status, 'muted']; return badge(l, t); };
@@ -32,13 +33,14 @@ export const quotesView = {
           <div><small>Need follow-up</small><b>${store.quotes.filter(q => q.status === 'sent' && !q.accepted_at && q.sent_at && Date.now() - new Date(q.last_follow_up_at || q.sent_at) > 3 * 86400000).length}</b></div>
         </div>
         <div class="list-tools"><div class="seg">${[['open', 'Open'], ['accepted', 'Accepted'], ['declined', 'Declined'], ['all', 'All']].map(([k, l]) => `<button data-f="${k}" class="${ui.f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-          <span class="row-actions"><button class="btn ghost sm" data-arch>${icon('plus')}Architectural</button><button class="btn primary sm" data-new>${icon('plus')}New quote</button></span></div>
+          <span class="row-actions"><button class="btn ghost sm" data-arch>${icon('plus')}Architectural</button><button class="btn ghost sm" data-quick>${icon('plus')}Quick quote</button><button class="btn primary sm" data-new>${icon('plus')}New proposal</button></span></div>
         <div class="table-card"><table class="tbl"><thead><tr><th>Quote</th><th class="hide-sm">Vehicle</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody>
         ${list.map(q => `<tr data-id="${q.id}" tabindex="0"><td><div class="who"><span><b>${esc(fullName(customerOf(q)))}</b><small>${isArch(q) ? '<span class="tag tag-q">Architectural</span> ' : ''}${quoteNo(q)} · ${esc(q.service)} · ${ago(q.created_at)}</small></span></div></td>
           <td class="hide-sm">${esc(vehicleOf(q)) || '<span class="muted">—</span>'}</td><td>${qBadge(q)}${q.view_count ? ` <small class="muted">${q.view_count} view${q.view_count > 1 ? 's' : ''}</small>` : ''}</td><td class="num">${money(q.accepted_amount || q.amount)}</td></tr>`).join('')
           || '<tr><td colspan="4"><div class="empty sm">No quotes here.</div></td></tr>'}</tbody></table></div></div>`;
       el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { ui.f = b.dataset.f; draw(); });
       el.querySelector('[data-new]').onclick = () => newQuoteSheet();
+      el.querySelector('[data-quick]').onclick = () => quickQuoteSheet();
       el.querySelector('[data-arch]').onclick = () => archQuoteSheet();
       el.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => openQuote(r.dataset.id));
     };
@@ -50,6 +52,7 @@ export function openQuote(id) {
   const q = byId('quotes', id); if (!q) return toast('Quote not found', 'err');
   const c = customerOf(q), opts = store.quote_options.filter(o => o.quote_id === q.id).sort((a, b) => a.sort_order - b.sort_order);
   const booking = q.booking_id && byId('bookings', q.booking_id);
+  const hasProp = !!proposalFor(q.id);
   const events = [[q.created_at, 'Created'], [q.sent_at, 'Sent to ' + (c?.email || 'customer')], [q.viewed_at, `Viewed by customer${q.view_count > 1 ? ` (${q.view_count} times)` : ''}`],
     [q.last_follow_up_at, `Follow-up sent${q.follow_up_count > 1 ? ` (${q.follow_up_count} total)` : ''}`], [q.accepted_at, `Accepted${q.accepted_film_package ? ': ' + q.accepted_film_package : ''}${q.accepted_amount ? ' · ' + money(q.accepted_amount) : ''}`],
     [q.declined_at, 'Declined'], [q.booked_at, 'Booked']].filter(e => e[0]).sort((a, b) => String(b[0]).localeCompare(a[0]));
@@ -61,11 +64,12 @@ export function openQuote(id) {
     ${isArch(q) ? archDetails(q) : ''}
     ${q.notes ? `<p class="pre note-box">${esc(q.notes)}</p>` : ''}
     <div class="action-grid">
-      ${['draft', 'pending_review', 'sent'].includes(q.status) ? `<button class="act primary" data-a="send">${icon('send')}<span>${q.sent_at ? 'Resend quote' : 'Send to customer'}</span></button>` : ''}
+      ${hasProp ? `<button class="act primary" data-a="prop">${icon('quote')}<span>${q.sent_at ? 'View / resend proposal' : 'Preview & send proposal'}</span></button>` : ['draft', 'pending_review', 'sent'].includes(q.status) ? `<button class="act primary" data-a="send">${icon('send')}<span>${q.sent_at ? 'Resend quote' : 'Send to customer'}</span></button>` : ''}
+      ${!hasProp && !isArch(q) && q.status !== 'declined' ? `<button class="act" data-a="mkprop">${icon('quote')}<span>Turn into proposal</span></button>` : ''}
       ${q.status === 'sent' ? `<button class="act" data-a="follow">${icon('zap')}<span>Send follow-up</span></button>` : ''}
       ${booking ? `<button class="act" data-a="appt">${icon('calendar')}<span>Open appointment</span></button>` : q.status !== 'declined' && isArch(q) ? `<button class="act" data-a="archjob">${icon('dollar')}<span>Schedule job & deposit</span></button>` : q.status !== 'declined' ? `<button class="act" data-a="book">${icon('calendar')}<span>Book appointment</span></button>` : ''}
       ${q.status !== 'declined' && q.status !== 'accepted' ? `<button class="act" data-a="decline">${icon('x')}<span>Mark declined</span></button>` : ''}
-      ${['draft', 'pending_review', 'sent'].includes(q.status) ? `<button class="act" data-a="edit">${icon('edit')}<span>${isArch(q) ? 'Edit takeoff' : 'Edit prices'}</span></button>` : ''}
+      ${['draft', 'pending_review', 'sent'].includes(q.status) ? `<button class="act" data-a="edit">${icon('edit')}<span>${isArch(q) ? 'Edit takeoff' : hasProp ? 'Edit proposal' : 'Edit prices'}</span></button>` : ''}
       ${isArch(q) ? `<button class="act" data-a="proposal">${icon('printer')}<span>Proposal PDF</span></button>` : ''}
       ${c?.phone ? `<a class="act" href="sms:+1${String(c.phone).replace(/\D/g, '').slice(-10)}">${icon('message')}<span>Text customer</span></a>` : ''}
     </div>
@@ -76,7 +80,9 @@ export function openQuote(id) {
   on('book', () => { s.close(); newAppointmentSheet({ quote: q }); });
   on('appt', () => { s.close(); openAppointment(booking.id); });
   on('decline', async b => { if (!await confirmBox('Mark this quote as declined?', { ok: 'Mark declined', danger: true })) return; busy(b, async () => { await rpc('owner_decline_quote', { p_quote_id: q.id }); await refetch('quotes', q.id); s.close(); }, 'Quote declined'); });
-  on('edit', () => { s.close(); if (isArch(q)) setTimeout(() => archQuoteSheet({ quoteId: q.id }), 270); else editQuotePrices(q, opts); });
+  on('edit', () => { s.close(); if (isArch(q)) setTimeout(() => archQuoteSheet({ quoteId: q.id }), 270); else if (hasProp) setTimeout(() => proposalSheet({ quoteId: q.id }), 270); else editQuotePrices(q, opts); });
+  on('prop', () => { s.close(); setTimeout(() => proposalPreview(q.id), 270); });
+  on('mkprop', () => { s.close(); setTimeout(() => proposalSheet({ quoteId: q.id }), 270); });
   on('archjob', () => { s.close(); setTimeout(() => scheduleArchJob(q), 270); });
   on('proposal', () => printProposal(q));
 }
@@ -94,7 +100,9 @@ function editQuotePrices(q, opts) {
   }, 'Quote updated');
 }
 
-export function newQuoteSheet({ customerId = null, lead = null, onSaved } = {}) {
+export const newQuoteSheet = (opts = {}) => proposalSheet(opts);
+
+export function quickQuoteSheet({ customerId = null, lead = null, onSaved } = {}) {
   const pre = lead ? { first_name: lead.first_name, last_name: lead.last_name, phone: lead.phone, email: lead.email } : {};
   const veh = lead ? { vehicle_year: lead.vehicle_year, vehicle_make: lead.vehicle_make, vehicle_model: lead.vehicle_model, vehicle_type: lead.vehicle_type } : {};
   const svcs = serviceNames();
