@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Your EM Tinting Proposal</title>
+<link rel="icon" href="/media/em-logo-white.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#d7141f;--red-d:#b30f18;--ink:#141518;--mute:#676c75;--line:#e3e5ea;--soft:#f4f5f7;--card:#fff;--green:#14804a}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+header{background:#0b0b0d;color:#fff;border-bottom:4px solid var(--red)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-top:calc(18px + env(safe-area-inset-top));padding-bottom:18px}
+header img{height:52px;width:auto;display:block}
+.hmeta{text-align:right;font-size:13px;color:#b8bbc2}
+.hmeta b{display:block;color:#fff;font-size:19px;letter-spacing:-.01em}
+.for{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:22px 0 14px;font-size:15px;color:var(--mute)}
+.for b{color:var(--ink);font-size:20px;letter-spacing:-.01em}
+.warn{background:#fff6e5;border:1px solid #f2d39a;color:#7a5200;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:14px}
+.why{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px clamp(18px,3vw,34px) 22px;text-align:center}
+.why h2{margin:0;font-size:clamp(22px,3.4vw,32px);font-weight:900;letter-spacing:.02em;text-transform:uppercase}
+.why h2 span{color:var(--red)}
+.why>p{margin:8px auto 0;color:var(--mute);max-width:60ch}
+.why hr{border:0;height:3px;width:min(520px,70%);background:var(--red);margin:18px auto 20px;border-radius:2px}
+.pts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.pt{padding:4px 14px}
+.pt+.pt{border-left:1px solid var(--line)}
+.pt i{display:grid;place-items:center;width:62px;height:62px;margin:0 auto 12px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px var(--line),0 6px 16px rgba(0,0,0,.06);color:var(--red)}
+.pt i svg{width:30px;height:30px}
+.pt h3{margin:0;font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.pt small{display:block;color:var(--red);font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;margin:3px 0 8px}
+.pt p{margin:0;font-size:14px;color:var(--mute)}
+.video{margin-top:18px;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.video iframe{width:100%;height:100%;border:0;display:block}
+.msg{display:flex;gap:16px;margin-top:18px;background:#fdf0f1;border:1px solid #f3c9cc;border-left:5px solid var(--red);border-radius:16px;padding:20px 22px}
+.msg .q{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fbdadd;color:var(--red)}
+.msg p{margin:0;font-size:16.5px;white-space:pre-line}
+.rep{display:flex;gap:16px;align-items:center;margin-top:14px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--red);border-radius:16px;padding:16px 22px}
+.av{flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;font-size:24px}
+.rep b{font-size:18px}
+.rep small{display:block;color:var(--mute);font-size:13.5px}
+.rep .ct{font-size:14.5px;margin-top:3px;overflow-wrap:anywhere}
+.rep .ct a{text-decoration:none;font-weight:600}
+.grp{margin-top:34px}
+.grp-h{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.grp-h h2{margin:0;font-size:20px;letter-spacing:-.01em;white-space:nowrap}
+.grp-h::after{content:"";order:2;flex:1;height:1px;background:var(--line)}
+.grp-h span{order:3;white-space:nowrap;font-size:14px;color:var(--mute)}
+.grp-h span b{color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:18px}
+.card{position:relative;display:flex;flex-direction:column;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:24px 22px 20px;transition:border-color .15s,box-shadow .15s}
+.card.on{border-color:var(--red);box-shadow:0 0 0 4px rgba(215,20,31,.09)}
+.ribbon{position:absolute;top:-12px;left:20px;background:var(--red);color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+.ribbon.dark{background:var(--ink)}
+.opt{font-size:12.5px;font-weight:800;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+.card h3{margin:2px 0 0;font-size:23px;font-weight:800;letter-spacing:-.015em;line-height:1.15}
+.sub{color:var(--mute);font-size:14.5px;margin-top:2px}
+.cov{color:var(--mute);font-size:16px;margin-top:8px}
+.price{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:12px 0 14px}
+.price s{color:var(--mute);font-size:16px}
+.price b{font-size:31px;font-weight:900;letter-spacing:-.02em}
+.save{font-size:13px;font-weight:800;color:var(--red);background:#fde8ea;border:1px solid #f6b9be;border-radius:7px;padding:3px 8px;letter-spacing:.04em}
+.meters{background:var(--soft);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.m+.m{margin-top:10px}
+.m div{display:flex;justify-content:space-between;font-size:14px}
+.m div b{font-weight:700}
+.bar{height:6px;border-radius:4px;background:#e4e6ea;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#f2a23a,#f2a23a);}
+.bar i.hi{background:var(--red)}
+.inc{list-style:none;margin:0 0 10px;padding:0}
+.inc li{position:relative;padding-left:26px;margin:7px 0;font-size:15.5px}
+.inc li::before{content:"";position:absolute;left:2px;top:4px;width:12px;height:7px;border-left:2.5px solid var(--green);border-bottom:2.5px solid var(--green);transform:rotate(-45deg)}
+details{font-size:14px;margin:4px 0 12px}
+summary{cursor:pointer;font-weight:700;color:var(--mute)}
+details table{width:100%;border-collapse:collapse;margin-top:8px}
+details td{padding:5px 0;border-bottom:1px solid var(--line)}
+details td+td{text-align:right;font-weight:600}
+.wty{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#444;margin-bottom:14px}
+.wty svg{width:14px;height:14px;color:var(--red)}
+.add{margin-top:auto;width:100%;min-height:52px;border:0;border-radius:12px;background:#eceef1;color:var(--ink);font:700 17px Inter,sans-serif;cursor:pointer;transition:background .15s,color .15s}
+.add:hover{background:#e2e4e8}
+.card.on .add{background:var(--red);color:#fff}
+.add:focus-visible,.btn:focus-visible{outline:3px solid #1d6fe0;outline-offset:2px}
+.note{margin-top:16px;border:1.5px dashed var(--line);border-radius:14px;padding:13px 16px;text-align:center;color:var(--mute);font-size:14.5px}
+.terms{margin:34px 0 0;color:var(--mute);font-size:13.5px}
+.bottom{position:sticky;bottom:0;z-index:5;margin-top:30px;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.06)}
+.bottom .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.tot{margin-right:auto;line-height:1.2}
+.tot small{display:block;color:var(--mute);font-size:13px}
+.tot b{font-size:24px;font-weight:900;letter-spacing:-.02em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font:700 15.5px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff;padding:0 22px}
+.btn.primary:disabled{background:#c9ccd2;border-color:#c9ccd2;cursor:not-allowed}
+footer{padding:26px 0 36px;color:var(--mute);font-size:13px;text-align:center}
+.empty{max-width:560px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;text-align:center}
+@media(max-width:860px){.pts{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:22px}.pt:nth-child(3){border-left:0}}
+@media(max-width:560px){header img{height:40px}.hmeta b{font-size:16px}.pts{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}.pt{padding:0 6px}.pt+.pt{border-left:0}
+  .pt i{width:50px;height:50px;margin-bottom:8px}.pt i svg{width:24px;height:24px}.pt h3{font-size:12.5px}.pt p{font-size:13px}.why{padding:20px 12px 18px}
+  .msg,.rep{padding:16px}.msg .q{display:none}.av{width:52px;height:52px;font-size:20px}
+  .bottom .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:10px}.tot{order:1;margin:0}.bottom .btn.primary{order:2;grid-column:span 2;min-height:46px;padding:0 10px}.bottom .btn:not(.primary){order:3;min-height:36px;font-size:14px;padding:0 6px}}
+@media print{body{background:#fff}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}.bottom,.add,.video,.no-print{display:none!important}.card{break-inside:avoid;border-color:#ccc}.card.on{border-color:var(--red)}details{display:block}details>*{display:block}.why{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="/" aria-label="EM Tinting home"><img src="/media/em-logo-white.webp" alt="EM Tinting" width="160" height="52"></a>
+<div class="hmeta"><b>Vehicle Proposal</b><span id="hno"></span></div></div></header>
+<main id="app" class="wrap"><div class="empty">Loading your proposal&hellip;</div></main>
+<script type="module">
+import { product, finalPrice, fillIntro, decodeProposal, youtubeId, GROUPS } from '/em-proposal-data.js';
+const app = document.getElementById('app');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const digits = p => String(p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+const phoneFmt = p => { const d = digits(p); return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : String(p || ''); };
+const dateLong = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); };
+const todayYmd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const ICON = {
+  film: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5M7 14l3 3 7-6"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
+  tool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  quote: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>'
+};
+
+async function start() {
+  const raw = new URLSearchParams(location.hash.slice(1)).get('p');
+  let p;
+  try { if (!raw) throw new Error('missing'); p = await decodeProposal(raw); if (!p || !Array.isArray(p.o) || !p.o.length) throw new Error('empty'); }
+  catch (e) {
+    app.innerHTML = '<div class="empty"><h2 style="margin-top:0">This proposal link is incomplete</h2><p>The link may have been cut off when it was copied. Please open it again from the original text or email, or call us at <a href="tel:+13468049135"><b>346-804-9135</b></a>.</p></div>';
+    return;
+  }
+  document.getElementById('hno').textContent = [p.n, p.d && dateLong(p.d)].filter(Boolean).join(' · ');
+  document.title = `EM Tinting Proposal${p.c ? ' for ' + p.c.split(' ')[0] : ''}`;
+  const sp = p.sp || {}, spPhone = digits(sp.ph) || '3468049135';
+  const opts = p.o.map((o, i) => ({ ...o, i, prod: product(o.k), price: finalPrice(o) }));
+  // recommended options start selected
+  const sel = new Set(opts.filter(o => o.r).map(o => o.i));
+  if (!p.multi && sel.size > 1) { const first = [...sel][0]; sel.clear(); sel.add(first); }
+  const groups = GROUPS.map(g => [g, opts.filter(o => o.prod.group === g)]).filter(([, l]) => l.length);
+  const expired = p.valid && p.valid < todayYmd();
+  const vid = youtubeId(p.vid);
+
+  const meter = (label, v, hi) => `<div class="m"><div><span>${label}</span><b>${hi ? 'Up to ' : ''}${v}%</b></div><div class="bar"><i class="${v >= 80 ? 'hi' : ''}" style="width:${v}%"></i></div></div>`;
+  const card = (o, n) => {
+    const regular = Number(o.pr) || 0, saving = regular > o.price ? regular - o.price : 0, pr = o.prod, inc = (o.inc && o.inc.length ? o.inc : pr.bullets);
+    const ribbon = o.pop ? '<span class="ribbon">Most popular</span>' : o.b ? `<span class="ribbon dark">${esc(o.b)}</span>` : '';
+    return `<article class="card" data-i="${o.i}">${ribbon}
+      <div class="opt">Option #${n}</div><h3>${esc(o.n || pr.name)}</h3>${pr.sub ? `<div class="sub">${esc(pr.sub)}</div>` : ''}${o.cv ? `<div class="cov">${esc(o.cv)}</div>` : ''}
+      <div class="price">${saving ? `<s>${money(regular)}</s>` : ''}<b>${money(o.price)}</b>${saving ? `<span class="save">SAVE ${money(saving)}</span>` : ''}</div>
+      ${pr.ir ? `<div class="meters">${meter('Max IR rejection', pr.ir, true)}${meter('UV protection', pr.uv)}</div>` : ''}
+      ${inc.length ? `<ul class="inc">${inc.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${pr.specs.length ? `<details><summary>Product specifications</summary><table>${pr.specs.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table><p style="margin:8px 0 0;color:var(--mute)">HITEK published ratings at the 5% shade.</p></details>` : ''}
+      ${o.w ? `<span class="wty">${ICON.shield}${esc(o.w)}</span>` : ''}
+      <button type="button" class="add" aria-pressed="false">+ Add to Quote</button></article>`;
+  };
+
+  app.innerHTML = `
+    <div class="for"><b>${esc(p.c || 'Your proposal')}</b>${p.v ? `<span>${esc(p.v)}</span>` : ''}${p.valid ? `<span>Valid until ${dateLong(p.valid)}</span>` : ''}</div>
+    ${expired ? `<div class="warn">This proposal was valid until ${dateLong(p.valid)}. Prices may have changed; call or text ${phoneFmt(spPhone)} and we&rsquo;ll confirm.</div>` : ''}
+    <section class="why"><h2>Why choose <span>EM Tinting</span></h2><p>Premium HITEK films, installed with care at our shop in Richmond, Texas.</p><hr>
+      <div class="pts">
+        <div class="pt"><i>${ICON.film}</i><h3>HITEK films</h3><small>Tint &amp; PPF</small><p>Carbon and ceramic window films and clear or colored paint protection film.</p></div>
+        <div class="pt"><i>${ICON.tool}</i><h3>Careful installs</h3><small>Done in our shop</small><p>Every job is prepped and installed by appointment at our Richmond shop.</p></div>
+        <div class="pt"><i>${ICON.shield}</i><h3>Warranty</h3><small>Ask about lifetime</small><p>Lifetime warranty available on window tint. Coverage depends on the film.</p></div>
+        <div class="pt"><i>${ICON.eye}</i><h3>See it first</h3><small>Online previews</small><p><a href="/window-tint#tint-simulator">Preview tint shades</a> and <a href="/paint-protection-film#ppf-3d">PPF coverage in 3D</a>.</p></div>
+      </div></section>
+    ${vid ? `<div class="video no-print"><iframe src="https://www.youtube-nocookie.com/embed/${vid}" title="Video from EM Tinting" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>` : ''}
+    ${p.intro ? `<div class="msg"><span class="q">${ICON.quote}</span><p>${esc(fillIntro(p.intro, p))}</p></div>` : ''}
+    <div class="rep"><span class="av">${esc((sp.n || 'EM').trim().slice(0, 1).toUpperCase())}</span><div><b>${esc(sp.n || 'EM Tinting')}</b><small>Your consultant · EM Tinting</small>
+      <div class="ct">Call or text <a href="tel:+1${spPhone}">${phoneFmt(spPhone)}</a>${sp.em ? ` · <a href="mailto:${esc(sp.em)}">${esc(sp.em)}</a>` : ''}</div></div></div>
+    ${groups.map(([g, list]) => `<section class="grp" data-g="${esc(g)}"><div class="grp-h"><h2>${esc(g)}</h2><span>Selected: <b data-gt>$0</b></span></div>
+      <div class="cards">${list.map((o, k) => card(o, k + 1)).join('')}</div>
+      ${g === 'Window Tint' ? '<div class="note">&#128269; Shade is chosen with you at drop-off, keeping the front windows within Texas tint law.</div>' : ''}</section>`).join('')}
+    <p class="terms">${p.multi ? 'Add any combination of options.' : 'Choose the option that fits you best.'} Prices are for the ${esc(p.v || 'vehicle')} listed and are confirmed when you book. Sales tax, if any, is added on the final invoice.</p>
+    <div class="bottom"><div class="wrap"><div class="tot"><small id="cnt">Nothing selected yet</small><b id="total">$0</b></div>
+      <a class="btn" href="sms:+1${spPhone}">Text</a><a class="btn" href="tel:+1${spPhone}">Call</a><button type="button" class="btn" id="print">Save PDF</button>
+      <button type="button" class="btn primary" id="book" disabled>Book my selection</button></div></div>
+    <footer>EM Tinting · Richmond, Texas · <a href="tel:+13468049135">346-804-9135</a> · <a href="/">emtinting.com</a></footer>`;
+
+  const draw = () => {
+    app.querySelectorAll('.card').forEach(el => { const on = sel.has(Number(el.dataset.i)); el.classList.toggle('on', on); const b = el.querySelector('.add'); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ Added to Quote' : '+ Add to Quote'; });
+    app.querySelectorAll('.grp').forEach(sec => { const t = opts.filter(o => sel.has(o.i) && o.prod.group === sec.dataset.g).reduce((s, o) => s + o.price, 0); sec.querySelector('[data-gt]').textContent = money(t); });
+    const chosen = opts.filter(o => sel.has(o.i)), total = chosen.reduce((s, o) => s + o.price, 0);
+    document.getElementById('total').textContent = money(total);
+    document.getElementById('cnt').textContent = chosen.length ? `${chosen.length} item${chosen.length > 1 ? 's' : ''} selected` : 'Nothing selected yet';
+    document.getElementById('book').disabled = !chosen.length;
+  };
+  app.addEventListener('click', e => {
+    const b = e.target.closest('.add'); if (!b) return;
+    const o = opts[Number(b.closest('.card').dataset.i)];
+    if (sel.has(o.i)) sel.delete(o.i);
+    else {
+      // single choice: one option total; multi: the same service + coverage can only be picked once (e.g. Ceramic IR vs Ceramic Plus on the sides)
+      for (const x of opts) if (x.i !== o.i && (!p.multi || (x.prod.group === o.prod.group && (x.cv || '') === (o.cv || '') && o.prod.group !== 'Add-ons'))) sel.delete(x.i);
+      sel.add(o.i);
+    }
+    draw();
+  });
+  document.getElementById('print').onclick = () => window.print();
+  document.getElementById('book').onclick = () => {
+    const chosen = opts.filter(o => sel.has(o.i)); if (!chosen.length) return;
+    const total = chosen.reduce((s, o) => s + o.price, 0), svcs = [...new Set(chosen.map(o => o.prod.svc))], tint = chosen.find(o => o.prod.film);
+    const [first, ...last] = String(p.c || '').trim().split(/\s+/);
+    const handoff = { service: svcs.length === 1 ? svcs[0] : 'Multiple Services', wizard: tint ? { ewFilm: tint.prod.film } : {}, form: tint ? { tint_package: tint.prod.film } : {},
+      contact: { ewFirst: first || '', ewLast: last.join(' '), ewYear: p.vy || '', ewMake: p.vm || '', ewModel: p.vd || '' },
+      notes: `Accepted proposal ${p.n || ''} online: ${chosen.map(o => `${o.n || o.prod.name}${o.cv ? ' – ' + o.cv : ''} (${money(o.price)})`).join('; ')}. Total ${money(total)}.`,
+      notesStrip: 'Accepted proposal [^\\n]*\\n?', focus: 'date' };
+    try { sessionStorage.setItem('emBookingHandoff', JSON.stringify(handoff)); } catch (e) { /* private mode: booking still opens */ }
+    location.href = '/booking#book';
+  };
+  draw();
+  if (new URLSearchParams(location.search).get('print') === '1') setTimeout(() => window.print(), 600);
+}
+start();
+window.addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
