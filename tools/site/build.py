@@ -642,10 +642,28 @@ pages['colored-ppf'] = page('colored-ppf', legacy=True, css=[C_3D, C_PP],
     scripts=f'{S_3D}\n{S_PP}')
 
 # ---------------------------------------------------------------------------- ceramic coating / paint correction
-def svc_page(slug, sec, name, h1, lead, media, pos, desc, title, stype, sdesc):
-    body = phero([('/', 'Home'), ('/' + slug, name)], 'Paint care', h1, lead, media=media, pos=pos) + f'\n{sec}\n{cta()}'
+def svc_page(slug, sec, name, h1, lead, media, pos, desc, title, stype, sdesc, extra='', schema=(), scripts=''):
+    body = phero([('/', 'Home'), ('/' + slug, name)], 'Paint care', h1, lead, media=media, pos=pos) + f'\n{extra}\n{sec}\n{cta()}'
     return page(slug, legacy=True, title=title, desc=desc, body=body, trail=[('/', 'Home'), ('/' + slug, name)], og_img=media if not media.startswith('http') else None,
-                schema=[service_ld(name, stype, SITE + '/' + slug, sdesc)])
+                schema=[service_ld(name, stype, SITE + '/' + slug, sdesc), *schema], scripts=scripts)
+
+
+# shop video: 40-year-old white paint machine polished (vertical, muted autoplay while on screen)
+PC_VIDEO, PC_POSTER = 'media/paint-correction-polish.mp4', 'media/web/paint-correction-polish-poster.webp'
+PC_VIDEO_HTML = f'''<section class="emx-section" id="correction-video"><div class="emx-container"><div class="emx-vband">
+<div class="emx-vframe" data-reveal><video src="{PC_VIDEO}" poster="{PC_POSTER}" width="720" height="1280" muted loop playsinline controls preload="metadata"
+ aria-label="Machine polishing 40-year-old white paint at EM Tinting"></video></div>
+<div data-reveal data-reveal-delay="1"><p class="emx-eyebrow">From our shop</p><h2 class="emx-h2">40-year-old paint, <em>brought back.</em></h2>
+<p class="emx-lead">Old single-stage paint goes chalky and dull as the top layer oxidizes. Watch a machine polish cut through that haze and bring the gloss back on this white sedan.</p>
+<ul class="emx-vlist"><li><b>Inspect</b><span>We check the paint first, then choose the pads and polish for its condition.</span></li>
+<li><b>Polish</b><span>Machine polishing removes oxidation, swirls and light scratches.</span></li>
+<li><b>Protect</b><span>Finish with <a href="/ceramic-coating">ceramic coating</a> or <a href="/paint-protection-film">PPF</a> to keep the gloss.</span></li></ul>
+<p style="margin-top:22px;display:flex;flex-wrap:wrap;gap:10px"><a class="emx-btn" href="/booking#book" data-service-quote="Paint Correction" data-request-note="Paint correction (saw the polishing video)">Request a paint correction quote</a></p></div>
+</div></div></section>
+<script>(function(){{var v=document.querySelector('#correction-video video');if(!v||!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+new IntersectionObserver(function(e){{e.forEach(function(x){{if(x.isIntersecting){{var p=v.play();if(p&&p.catch)p.catch(function(){{}})}}else v.pause()}})}},{{threshold:.4}}).observe(v)}})();</script>'''
+PC_VIDEO_LD = {'@type': 'VideoObject', 'name': 'Paint correction on 40-year-old white paint', 'description': 'Machine polishing removes oxidation and haze from 40-year-old single-stage white paint at the EM Tinting shop in Richmond, TX.',
+               'thumbnailUrl': SITE + '/' + PC_POSTER, 'contentUrl': SITE + '/' + PC_VIDEO, 'uploadDate': '2026-12-09', 'duration': 'PT17S'}
 
 
 pages['ceramic-coating'] = svc_page('ceramic-coating', CERAMIC, 'Ceramic Coating', 'Ceramic <em>coating</em>.',
@@ -655,7 +673,7 @@ pages['ceramic-coating'] = svc_page('ceramic-coating', CERAMIC, 'Ceramic Coating
 pages['paint-correction'] = svc_page('paint-correction', CORRECTION, 'Paint Correction', 'Paint <em>correction</em>.',
     'Machine polishing to reduce swirl marks, light scratches and haze, and bring back the clarity and gloss of your paint.', CORRECTION_IMG, 'center',
     'Paint correction in Richmond and Houston, TX. Machine polishing to reduce swirl marks, light scratches and haze. Request a quote from EM Tinting.',
-    'Paint Correction in Richmond &amp; Houston, TX | EM Tinting', 'Paint correction', 'Machine polishing to reduce swirls, light scratches and haze, quoted after inspection.')
+    'Paint Correction in Richmond &amp; Houston, TX | EM Tinting', 'Paint correction', 'Machine polishing to reduce swirls, light scratches and haze, quoted after inspection.', extra=PC_VIDEO_HTML, schema=[PC_VIDEO_LD])
 
 # ---------------------------------------------------------------------------- gallery
 GAL = [
