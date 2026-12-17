@@ -15,8 +15,12 @@
  *   ENABLED            (Text, optional) 'false' hides the chat button on the website (/health ready:false)
  *   ALLOWED_ORIGINS    (Text, optional) comma-separated, default https://emtinting.com,https://www.emtinting.com
  *   RATE_LIMITER       (optional binding) Workers Rate Limiting binding; a simple in-memory limit is used without it
+ *   BOOK               Durable Object (class OutreachBook) for the CRM "Find customers" list (see outreach.js)
+ *   OUTREACH_NEURON_CAP (Text, optional) default 2500: daily Workers AI cap for outreach drafts, counted separately
  */
 import { DurableObject } from 'cloudflare:workers';
+import { handleOutreach, OutreachBook } from './outreach.js';
+export { OutreachBook };
 
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 // Workers AI price for MODEL, in neurons per token (9,091 per M input, 27,273 per M output)
@@ -139,7 +143,7 @@ async function limited(req, env) {
 function cors(origin, env) {
   const allowed = (env.ALLOWED_ORIGINS || 'https://emtinting.com,https://www.emtinting.com').split(',').map(s => s.trim());
   const ok = allowed.includes(origin);
-  return { ok, headers: { 'Access-Control-Allow-Origin': ok ? origin : allowed[0], 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' } };
+  return { ok, headers: { 'Access-Control-Allow-Origin': ok ? origin : allowed[0], 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400', Vary: 'Origin' } };
 }
 const json = (body, status, headers) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
 
@@ -241,6 +245,7 @@ export default {
       const left = await budgetLeft(env);
       return json({ ok: true, ready: env.ENABLED !== 'false' && left > 300 }, ok ? 200 : 403, { ...headers, 'Cache-Control': 'no-store' });
     }
+    if (url.pathname.startsWith('/outreach/')) return handleOutreach(req, env, url, { ok, headers });   // CRM "Find customers" (owner only)
     if (url.pathname !== '/chat' || req.method !== 'POST') return json({ error: 'not found' }, 404, headers);
     if (!ok) return json({ error: 'origin not allowed' }, 403, headers);
     if (!env.AI || !env.COUNTER) return json({ error: 'assistant not configured' }, 503, headers);

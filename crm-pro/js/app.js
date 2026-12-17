@@ -8,6 +8,7 @@ import dashboard from './dashboard.js';
 import { quotesView, invoicesView, openQuote, openInvoice, newQuoteSheet } from './billing.js';
 import warranties, { openWarranty } from './warranties.js';
 import settingsView from './settings.js';
+import prospects from './prospects.js';
 import { openAppointment, newAppointmentSheet } from './appointment.js';
 
 const VIEWS = [
@@ -15,6 +16,7 @@ const VIEWS = [
   { id: 'pipeline', label: 'Leads', icon: 'pipeline', view: pipeline, tab: true },
   { id: 'customers', label: 'Customers', icon: 'users', view: customers, tab: true },
   { id: 'dashboard', label: 'Insights', icon: 'chart', view: dashboard, tab: true },
+  { id: 'prospects', label: 'Find customers', icon: 'radar', view: prospects },
   { id: 'quotes', label: 'Quotes', icon: 'quote', view: quotesView },
   { id: 'invoices', label: 'Invoices', icon: 'receipt', view: invoicesView },
   { id: 'warranties', label: 'Warranties', icon: 'shield', view: warranties },
