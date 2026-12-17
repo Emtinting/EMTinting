@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEG = (ROOT / 'tools/site/legacy/index-97434b7.html').read_text()
 SITE = 'https://emtinting.com'
-V = '20261206-1'          # cache-buster for the new shell files
+V = '20261217-1'          # cache-buster for the new shell files
 # Conversion tracking IDs (not secret). Leave blank to keep tracking off.
 TRACK = {'ga4': '', 'ads': '', 'adsLead': '', 'adsBook': '', 'adsCall': '', 'pixel': ''}
 TRACK_JSON = json.dumps(TRACK, separators=(',', ':'))
@@ -759,6 +759,8 @@ pages['contact'] = page('contact', title='Contact EM Tinting | Window Tint &amp;
 LEGACY_SCRIPTS = between('<script src="script.js', '<script src="em-vehicle-selectors.js?v=20261112-simple3"></script>')
 # the film lab is shown on /window-tint instead of above the booking form
 LEGACY_SCRIPTS = re.sub(r'<script src="em-black-edition\.js[^"]*"></script>\n?', '', LEGACY_SCRIPTS)
+# booking-attempt-rpc.js now carries referral codes (?ref=); new version so browsers fetch it
+LEGACY_SCRIPTS = LEGACY_SCRIPTS.replace('booking-attempt-rpc.js?v=canonical-hours-20261111-1', f'booking-attempt-rpc.js?v={V}')
 booking_body = phero([('/', 'Home'), ('/booking', 'Booking')], 'Book an appointment', 'Request a quote <em>&amp;</em> book.',
     'Choose your service, vehicle and preferred date. We review every request and confirm pricing and your appointment.',
     actions=f'<a class="emx-btn-ghost" href="{PHONE_HREF}">Call {PHONE}</a><a class="emx-btn-ghost" href="{SMS}">Text for a quote</a>', compact=True) + f'''

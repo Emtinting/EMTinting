@@ -5,6 +5,7 @@ import { store, byId, esc, icon, money, ago, phoneFmt, telHref, smsHref, fullNam
 import { openAppointment, newAppointmentSheet } from './appointment.js';
 import { openQuote, openInvoice, newQuoteSheet } from './billing.js';
 import { openWarranty } from './warranties.js';
+import { shareReferral, referredBy, isPartner } from './growth.js';
 
 const ui = { q: '', sort: 'recent' };
 
@@ -65,11 +66,13 @@ export function openCustomer(id) {
   const warranties = store.warranties.filter(w => w.customer_id === c.id);
   const owed = bookings.filter(b => b.status === 'completed').reduce((s, b) => s + bookingTotals(b).balance, 0);
   const vehicles = vehiclesOf(c);
-  const s = sheet({ title: fullName(c), wide: true, sub: `<span class="muted">Customer since ${new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}${c.lead_source ? ' · ' + esc(c.lead_source) : ''}</span>`, body: `
+  const by = referredBy(c);
+  const s = sheet({ title: fullName(c), wide: true, sub: `<span class="muted">Customer since ${new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}${c.lead_source ? ' · ' + esc(c.lead_source) : ''}${by ? ' · referred by ' + esc(fullName(by)) : ''}</span>`, body: `
     <div class="quick">
       ${c.phone ? `<a class="quick-btn" href="${telHref(c.phone)}">${icon('phone')}Call</a><a class="quick-btn" href="${smsHref(c.phone)}">${icon('message')}Text</a>` : ''}
       ${c.email ? `<a class="quick-btn" href="mailto:${esc(c.email)}">${icon('mail')}Email</a>` : ''}
       <button class="quick-btn" data-a="book">${icon('calendar')}Book</button><button class="quick-btn" data-a="quote">${icon('quote')}Quote</button>
+      <button class="quick-btn" data-a="ref">${icon('gift')}${isPartner(c) ? 'Partner link' : 'Referral link'}</button>
     </div>
     <div class="stat-row">
       <div><small>Lifetime value</small><b>${money(ltv)}</b></div><div><small>Jobs</small><b>${done.length}</b></div>
@@ -88,6 +91,7 @@ export function openCustomer(id) {
     <div class="danger-zone"><button class="btn ghost sm" data-a="edit">${icon('edit')}Edit contact</button><button class="btn ghost sm" data-a="merge">Merge duplicate…</button></div>` });
   s.$('[data-a=book]').onclick = () => { s.close(); newAppointmentSheet({ prefill: { first_name: c.first_name, last_name: c.last_name, phone: c.phone, email: c.email, ...(bookings[0] ? { vehicle_year: bookings[0].vehicle_year, vehicle_make: bookings[0].vehicle_make, vehicle_model: bookings[0].vehicle_model, vehicle_type: bookings[0].vehicle_type, vehicle_color: bookings[0].vehicle_color, vin: bookings[0].vin } : {}) } }); };
   s.$('[data-a=quote]').onclick = () => { s.close(); newQuoteSheet({ customerId: c.id }); };
+  s.$('[data-a=ref]').onclick = () => { s.close(); setTimeout(() => shareReferral(c.id), 270); };
   s.$('[data-a=edit]').onclick = () => { s.close(); editCustomerSheet(c); };
   s.$('[data-a=merge]').onclick = () => { s.close(); mergeSheet(c); };
   s.$$('[data-appt]').forEach(b => b.onclick = () => { s.close(); openAppointment(b.dataset.appt); });

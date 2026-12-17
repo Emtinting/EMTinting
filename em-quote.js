@@ -202,6 +202,8 @@
   function validPhone(v) { var d = digits(v); return d.length === 10 || (d.length === 11 && d[0] === '1'); }
   function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
 
+  // referral code remembered by em-site.js (emtinting.com/?ref=code)
+  function withRef(u) { try { var r = JSON.parse(localStorage.getItem('em_ref') || 'null'); if (r && /^[a-z0-9-]{3,48}$/.test(r.c) && Date.now() - r.t < 2592e6 && !/[?&]ref=/.test(u)) { u = u.split('#')[0]; return u + (u.indexOf('?') < 0 ? '?' : '&') + 'ref=' + r.c; } } catch (e) { /* ignore */ } return u; }
   function payload(event) {
     var svc = SERVICES.filter(function (x) { return x.id === s.svc; })[0] || { crm: 'Multiple Services', name: 'Not chosen' };
     var q = quote(), consent = form.elements.consent.checked;
@@ -214,7 +216,7 @@
     ].join('\n');
     var clip = function (v, n) { v = String(v || '').slice(0, n); return v || null; };
     return {
-      session_id: sid(), last_event: event, page_url: clip(location.href, 500), referrer: clip(doc.referrer, 500), user_agent: clip(navigator.userAgent, 500),
+      session_id: sid(), last_event: event, page_url: clip(withRef(location.href), 500), referrer: clip(doc.referrer, 500), user_agent: clip(navigator.userAgent, 500),
       first_name: clip(val('first_name'), 80), last_name: clip(val('last_name'), 80), phone: clip(val('phone'), 40), email: clip(val('email'), 160),
       vehicle_year: clip(s.year, 10), vehicle_make: clip(s.make, 80), vehicle_model: clip(s.model, 80), vehicle_type: clip(s.type, 60),
       service: svc.crm, tint_coverage: s.svc === 'tint' ? s.cover : null, tint_package: pkg, preferred_shade: null,

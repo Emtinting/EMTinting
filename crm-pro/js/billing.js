@@ -7,6 +7,7 @@ import { newAppointmentSheet, openAppointment } from './appointment.js';
 import { isArch, archDetails, archQuoteSheet, scheduleArchJob, printProposal } from './arch.js';
 import { preloadPdf, buildInvoicePdf, sharePdf, pdfName } from './pdf.js';
 import { proposalSheet, proposalPreview, proposalFor } from './proposal.js';
+import { refFromUrl } from './growth.js';
 
 const r2 = n => Math.round(n * 100) / 100;
 const qBadge = q => { const [l, t] = QUOTE_STATUS[q.status] || [q.status, 'muted']; return badge(l, t); };
@@ -123,7 +124,7 @@ export function quickQuoteSheet({ customerId = null, lead = null, onSaved } = {}
       <div id="opts">${optRow(0, { film_package: firstFilm, shade: lead?.preferred_shade, recommended: true })}</div>
       <button type="button" class="btn ghost sm" data-add>${icon('plus')}Add option</button>
       <div class="grid-2"><label class="field"><span>Valid until</span><input name="valid_until" type="date" value="${ymd(addDays(new Date(), 14))}"></label>
-      <label class="field"><span>Lead source</span><input name="lead_source" value="${esc(lead ? (/AI chat/.test(lead.notes || '') ? 'AI chat' : 'Website') : '')}" list="emx-src2"><datalist id="emx-src2">${['Website', 'AI chat', 'Google', 'Instagram', 'Facebook', 'Referral', 'Repeat customer', 'Walk-in'].map(x => `<option value="${x}">`).join('')}</datalist></label></div>
+      <label class="field"><span>Lead source</span><input name="lead_source" value="${esc(lead ? (refFromUrl(lead.page_url) ? 'Referral' : /AI chat/.test(lead.notes || '') ? 'AI chat' : 'Website') : '')}" list="emx-src2"><datalist id="emx-src2">${['Website', 'AI chat', 'Google', 'Instagram', 'Facebook', 'Referral', 'Repeat customer', 'Walk-in'].map(x => `<option value="${x}">`).join('')}</datalist></label></div>
       <label class="field"><span>Notes for the customer</span><textarea name="notes" rows="3">${esc(lead?.notes && !/AI chat/.test(lead.notes) ? lead.notes : '')}</textarea></label>
     </form>`,
     foot: '<button class="btn ghost" data-x>Cancel</button><button class="btn ghost" data-save>Save draft</button><button class="btn primary" data-send>Save & send</button>' });
