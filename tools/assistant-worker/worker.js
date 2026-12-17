@@ -17,9 +17,12 @@
  *   RATE_LIMITER       (optional binding) Workers Rate Limiting binding; a simple in-memory limit is used without it
  *   BOOK               Durable Object (class OutreachBook) for the CRM "Find customers" list (see outreach.js)
  *   OUTREACH_NEURON_CAP (Text, optional) default 2500: daily Workers AI cap for outreach drafts, counted separately
+ *
+ * Cron trigger (hourly): only makes sure the Find customers Auto-find alarm is set while Auto-find is on. The work
+ * itself runs in the OutreachBook Durable Object's alarm (see outreach.js).
  */
 import { DurableObject } from 'cloudflare:workers';
-import { handleOutreach, OutreachBook } from './outreach.js';
+import { handleOutreach, ensureAuto, OutreachBook } from './outreach.js';
 export { OutreachBook };
 
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
@@ -237,6 +240,9 @@ async function callModel(env, messages) {
 const UNAVAILABLE = 'Our online assistant is resting for today. Call or text us at 346-804-9135, or use the Instant quote on this page and we will get right back to you.';
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(ensureAuto(env).catch(e => console.log('auto-find check: ' + String(e && e.message || e))));
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
     const { ok, headers } = cors(req.headers.get('Origin') || '', env);

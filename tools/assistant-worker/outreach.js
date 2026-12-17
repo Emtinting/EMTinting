@@ -4,9 +4,10 @@
  * Owner only: every request needs the CRM sign-in token (Supabase access token of emtinting@yahoo.com).
  * Nothing is ever emailed from here. The CRM shows each draft and the owner sends it from their own mail app.
  *
- * GET  /outreach/state                         -> { settings, prospects, cats, budget }
- * POST /outreach/settings { settings }         -> { settings }
- * POST /outreach/add      { places: [...] }    -> { added: [prospect], skipped }
+ * GET  /outreach/state                         -> { settings, prospects, cats, budget, auto }
+ * POST /outreach/settings { settings }         -> { settings }   (fields left out keep their saved value)
+ * POST /outreach/add      { places, area? }    -> { added: [prospect], skipped }   area = the search area key it came from
+ * POST /outreach/autorun  {}                   -> { auto }   runs one Auto-find step now (Auto-find must be on)
  * POST /outreach/read     { id }               -> { prospect, budget }   reads their website, scores fit, drafts the first email
  * POST /outreach/write    { id, kind, note? }  -> { prospect, budget }   kind: first | followup | reply | call
  * POST /outreach/update   { id, set?, log? }   -> { prospect }
@@ -14,6 +15,12 @@
  *
  * Storage: Durable Object OutreachBook (one instance, "owner"). AI: Workers AI, counted against its own daily cap
  * (OUTREACH_NEURON_CAP, default 2500) so it never eats into the website chat's budget or the free allowance.
+ *
+ * Auto-find (settings.auto): the Durable Object wakes itself with an alarm about every 15 minutes. Each wake does one
+ * step: search an area that is due on OpenStreetMap (each area every 14 days), or read the next website and write its
+ * first email, up to settings.perDay a day and never below AUTO_RESERVE of the day's AI allowance. If the map service
+ * refuses the Worker, the area is marked (auto.searchError) and the CRM runs that search from the owner's browser.
+ * Still nothing is emailed: the drafts wait in the CRM for the owner to review and send.
  */
 import { DurableObject } from 'cloudflare:workers';
 
@@ -40,9 +47,22 @@ export const DEFAULTS = {
   sell: 'EM Tinting is an automotive film shop in Richmond, Texas. We install HITEK window tint (carbon and ceramic films), clear and colored paint protection film (PPF), ceramic coating and paint correction. All work is done by appointment at our shop. Call or text 346-804-9135, emtinting.com.',
   offer: 'Be the shop they send vehicles to for window tint, PPF and ceramic coating, for their inventory or their customers, and talk through how working together would work.',
   cats: ['dealer', 'body', 'detail'], center: 'richmond', radius: 15, minFit: 50,
-  sigName: '', sigPhone: '346-804-9135', sigEmail: OWNER, address: '', sendWith: 'app'
+  sigName: '', sigPhone: '346-804-9135', sigEmail: OWNER, address: '', sendWith: 'app', auto: false, perDay: 15
 };
-const CENTERS = ['richmond', 'sugarland', 'katy', 'houston', 'rosenberg', 'fulshear'];
+// preset search areas (same as the CRM); any other town or ZIP is stored as g:<lat>,<lon> with its name
+export const PRESETS = {
+  richmond: ['Richmond', 29.5822, -95.7608], sugarland: ['Sugar Land', 29.6197, -95.6349], katy: ['Katy', 29.7858, -95.8245],
+  houston: ['Houston', 29.7604, -95.3698], rosenberg: ['Rosenberg', 29.5572, -95.8086], fulshear: ['Fulshear', 29.6930, -95.8994]
+};
+const MAX_AREAS = 8;
+const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const AUTO_EVERY = 15 * MIN;          // time between Auto-find steps while there is work
+const AUTO_IDLE = 6 * HOUR;           // longest sleep when there is nothing to do
+const SEARCH_AGAIN = 14 * DAY;        // each area is searched again after this
+const SEARCH_RETRY = HOUR;            // wait after a failed search of an area
+const SEARCHES_PER_DAY = 6;
+const AUTO_RESERVE = 700;             // neurons Auto-find always leaves for the owner's own drafts (about 20)
+const QUEUE_FULL = 250;               // no new searches while this many websites are still waiting to be read
 const STATUSES = ['found', 'ready', 'poor', 'sent', 'talking', 'meeting', 'won', 'closed', 'skipped'];
 const LOG_KINDS = ['sent', 'reply_in', 'reply_out', 'note', 'call', 'meeting', 'status'];
 
@@ -61,8 +81,155 @@ export class OutreachBook extends DurableObject {
     return list.length;
   }
   async remove(id) { return this.ctx.storage.delete('p:' + id); }
+
+  async saveSettings(s) {
+    await this.ctx.storage.put('settings', s);
+    const at = await this.ctx.storage.getAlarm();
+    if (!s.auto) { if (at) await this.ctx.storage.deleteAlarm(); }
+    else if (!at || at - Date.now() > AUTO_EVERY + MIN) await this.ctx.storage.setAlarm(Date.now() + 30000);
+    return s;
+  }
+
+  // the whole CRM state as JSON text (built here so the Worker itself does almost no work)
+  async stateJson() {
+    const [saved, list, a] = await Promise.all([this.settings(), this.all(), this.autoState()]);
+    const s = cleanSettings(saved || DEFAULTS);
+    const at = await this.ensureAlarm(s);
+    return JSON.stringify({ settings: s, saved: !!saved, prospects: list.map(light), cats: CATS, budget: await budget(this.env), auto: autoView(a, at) });
+  }
+
+  async addPlaces(places, areaKey) {
+    const added = newPlaces(await this.all(), areaKey ? places.map(p => ({ ...p, area: p.area || areaKey })) : places);
+    if (added.length) await this.putMany(added);
+    if (areaKey) {
+      const a = await this.autoState();
+      a.searched[areaKey] = nowIso();
+      if (a.searchError && a.searchError.key === areaKey) a.searchError = null;
+      await this.ctx.storage.put('auto', a);
+    }
+    return { added, skipped: places.length - added.length };
+  }
+
+  async autoState() {
+    const a = (await this.ctx.storage.get('auto')) || {};
+    if (a.day !== today()) { a.day = today(); a.reads = 0; a.searches = 0; }
+    a.searched = a.searched || {};
+    return a;
+  }
+
+  // keeps the alarm in step with the setting (also called by the hourly cron as a safety net)
+  async ensureAlarm(s) {
+    s = s || cleanSettings((await this.settings()) || DEFAULTS);
+    const at = await this.ctx.storage.getAlarm();
+    if (!s.auto) { if (at) await this.ctx.storage.deleteAlarm(); return null; }
+    if (at) return at;
+    await this.ctx.storage.setAlarm(Date.now() + MIN);
+    return Date.now() + MIN;
+  }
+
+  async alarm() {
+    const r = await this.autoStep();
+    if (r && r.busy) await this.ctx.storage.setAlarm(Date.now() + AUTO_EVERY);
+  }
+
+  // one Auto-find step: search an area that is due, or read the next website and write its email
+  async autoStep() {
+    if (this.running) return { busy: true };
+    this.running = true;
+    let s = null, next = AUTO_EVERY, a = null;
+    try {
+      s = cleanSettings((await this.settings()) || DEFAULTS);
+      if (!s.auto) { await this.ctx.storage.deleteAlarm(); return { off: true }; }
+      a = await this.autoState();
+      const list = await this.all();
+      const queue = list.filter(p => p.status === 'found' && p.website && !p.site && (p.autoFail || 0) < 2).sort((x, y) => (x.dist ?? 99) - (y.dist ?? 99));
+      const due = s.areas.find(ar => areaDue(a, ar, Date.now()));
+      let what = '', bad = false;
+      if (due && a.searches < SEARCHES_PER_DAY && queue.length < QUEUE_FULL) {
+        a.searches++;
+        try {
+          const found = await searchArea(s, due);
+          const added = newPlaces(list, found);
+          if (added.length) await this.putMany(added);
+          a.searched[due.key] = nowIso();
+          if (a.searchError && a.searchError.key === due.key) a.searchError = null;
+          what = `Searched ${due.name}: ${found.length} business${found.length === 1 ? '' : 'es'}, ${added.length} new.`;
+          if (added.length) next = 2 * MIN;
+        } catch (e) {
+          const m = String(e && e.message || e).slice(0, 120);
+          a.searchError = { key: due.key, name: due.name, at: nowIso(), msg: m };
+          what = `Couldn't search ${due.name}: ${m}.`; bad = true;
+        }
+      } else if (queue.length && a.reads < s.perDay) {
+        const bud = await budget(this.env);
+        if (bud.left < AUTO_RESERVE + 100) { what = 'Paused until tomorrow so you keep some free AI drafts for yourself.'; next = untilTomorrow(); }
+        else {
+          let dead = 0;
+          for (const p of queue.slice(0, 4)) {   // websites that can't be opened don't count toward the daily number
+            const before = JSON.parse(JSON.stringify(p));
+            try { await doRead(this.env, s, p, false); }
+            catch (e) {
+              if (e && e.status === 429) { what = 'Today\'s free AI allowance for outreach is used up. It continues tomorrow.'; next = untilTomorrow(); break; }
+              await this.put({ ...before, autoFail: (before.autoFail || 0) + 1, updatedAt: nowIso() });
+              what = `Couldn't write the email for ${p.name}. It tries again later.`; bad = true; break;
+            }
+            p.updatedAt = nowIso();
+            await this.put(p);
+            if (p.site && p.site.error) { dead++; what = `Couldn't open ${p.name}'s website (${p.site.error}).`; continue; }
+            a.reads++;
+            what = p.status === 'ready' ? `Wrote an email to ${p.name}.` : `Read ${p.name}'s website: not a strong fit.`;
+            dead = 0; break;
+          }
+          if (dead) next = 2 * MIN;
+        }
+      } else if (queue.length) { what = `Read ${a.reads} website${a.reads === 1 ? '' : 's'} today, your daily number. More tomorrow.`; next = untilTomorrow(); }
+      else if (due && a.searches >= SEARCHES_PER_DAY) { what = 'Done searching for today. More tomorrow.'; next = untilTomorrow(); }
+      else {
+        what = 'All caught up. New businesses are looked for again every 2 weeks.';
+        next = Math.max(2 * MIN, Math.min(AUTO_IDLE, nextDue(a, s.areas) - Date.now()));
+      }
+      a.last = { at: nowIso(), what, bad };
+      await this.ctx.storage.put('auto', a);
+      return { auto: autoView(a, Date.now() + next) };
+    } catch (e) {
+      console.log(String(e && e.stack || e));
+      next = HOUR;
+      if (a) { a.last = { at: nowIso(), what: 'Something went wrong. It tries again in an hour.', bad: true }; await this.ctx.storage.put('auto', a).catch(() => {}); }
+      return { auto: a ? autoView(a, Date.now() + next) : null };
+    } finally {
+      this.running = false;
+      if (s && s.auto) await this.ctx.storage.setAlarm(Date.now() + next).catch(() => {});
+    }
+  }
 }
 const book = env => env.BOOK.get(env.BOOK.idFromName('owner'));
+export async function ensureAuto(env) { if (env.BOOK) await book(env).ensureAlarm(); }
+
+// ------------------------------------------------------------------ Auto-find helpers
+function untilTomorrow() { const d = new Date(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 5) - Date.now(); }
+function areaDue(a, ar, now) {
+  const err = a.searchError && a.searchError.key === ar.key ? Date.parse(a.searchError.at) : 0;
+  if (err && now - err < SEARCH_RETRY) return false;
+  const at = a.searched[ar.key] ? Date.parse(a.searched[ar.key]) : 0;
+  return !at || now - at >= SEARCH_AGAIN;
+}
+function nextDue(a, areas) {
+  return Math.min(...areas.map(ar => {
+    const err = a.searchError && a.searchError.key === ar.key ? Date.parse(a.searchError.at) + SEARCH_RETRY : 0;
+    const at = a.searched[ar.key] ? Date.parse(a.searched[ar.key]) + SEARCH_AGAIN : 0;
+    return Math.max(err, at);
+  }));
+}
+function autoView(a, at) {
+  return { day: a.day, reads: a.reads || 0, searches: a.searches || 0, searched: a.searched || {}, searchError: a.searchError || null, last: a.last || null, next: at ? new Date(at).toISOString() : null };
+}
+// the list the CRM loads leaves out the long website text (only the Worker uses it, to write emails)
+const LIGHT_SITE = ['url', 'pages', 'title', 'emails', 'contact', 'newestYear', 'copyright', 'mobile', 'platform', 'mentions', 'error', 'blocked'];
+function light(p) {
+  if (!p.site) return p;
+  const site = {}; for (const k of LIGHT_SITE) if (k in p.site) site[k] = p.site[k];
+  return { ...p, site };
+}
 
 // ------------------------------------------------------------------ helpers
 const str = (v, n) => (typeof v === 'string' ? v : v == null ? '' : String(v)).replace(/\u0000/g, '').trim().slice(0, n);
@@ -71,16 +238,35 @@ const nowIso = () => new Date().toISOString();
 const EMAIL_RE = /^[^\s@<>()"',;:]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
 const validEmail = e => EMAIL_RE.test(e) && e.length <= 160;
 
-function cleanSettings(s) {
+export function cleanArea(a) {
+  if (typeof a === 'string') a = { key: a };
+  if (!a || typeof a !== 'object') return null;
+  const key = str(a.key, 60);
+  if (PRESETS[key]) { const [name, lat, lon] = PRESETS[key]; return { key, name, lat, lon }; }
+  const lat = Number(a.lat), lon = Number(a.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < 17 || lat > 72 || lon < -180 || lon > -64) return null;   // United States
+  const name = str(a.name, 60).replace(/[<>"]/g, '');
+  if (!name) return null;
+  const la = Math.round(lat * 1e4) / 1e4, lo = Math.round(lon * 1e4) / 1e4;
+  return { key: `g:${la},${lo}`, name, lat: la, lon: lo };
+}
+
+export function cleanSettings(s) {
   s = s && typeof s === 'object' ? s : {};
   const cats = Array.isArray(s.cats) ? s.cats.filter(k => CATS[k]) : DEFAULTS.cats;
+  const areas = [];
+  for (const a of (Array.isArray(s.areas) && s.areas.length ? s.areas : [s.center || DEFAULTS.center]).map(cleanArea)) {
+    if (a && !areas.some(x => x.key === a.key) && areas.length < MAX_AREAS) areas.push(a);
+  }
+  if (!areas.length) areas.push(cleanArea(DEFAULTS.center));
   return {
     sell: str(s.sell, 1500) || DEFAULTS.sell, offer: str(s.offer, 800) || DEFAULTS.offer,
     cats: cats.length ? [...new Set(cats)] : DEFAULTS.cats,
-    center: CENTERS.includes(s.center) ? s.center : DEFAULTS.center,
+    areas, center: PRESETS[areas[0].key] ? areas[0].key : PRESETS[s.center] ? s.center : DEFAULTS.center,
     radius: num(s.radius, 1, 40, DEFAULTS.radius), minFit: num(s.minFit, 0, 100, DEFAULTS.minFit),
     sigName: str(s.sigName, 80), sigPhone: str(s.sigPhone, 40), sigEmail: validEmail(str(s.sigEmail, 160)) ? str(s.sigEmail, 160) : DEFAULTS.sigEmail,
-    address: str(s.address, 200), sendWith: ['app', 'gmail', 'yahoo'].includes(s.sendWith) ? s.sendWith : 'app'
+    address: str(s.address, 200), sendWith: ['app', 'gmail', 'yahoo'].includes(s.sendWith) ? s.sendWith : 'app',
+    auto: s.auto === true, perDay: Math.round(num(s.perDay, 1, 40, DEFAULTS.perDay))
   };
 }
 
@@ -106,8 +292,23 @@ function cleanPlace(p) {
   return {
     id, name, cat: CATS[p.cat] ? p.cat : 'dealer', addr: str(p.addr, 200), city: str(p.city, 60), phone: str(p.phone, 40),
     website: normUrl(p.website), email: validEmail(email) ? email : '', brand: str(p.brand, 80),
-    lat: num(p.lat, -90, 90, null), lon: num(p.lon, -180, 180, null), dist: num(p.dist, 0, 500, null)
+    lat: num(p.lat, -90, 90, null), lon: num(p.lon, -180, 180, null), dist: num(p.dist, 0, 500, null), area: str(p.area, 60)
   };
+}
+
+// new businesses only: skips ones already in the list (same map id, phone number or website)
+function newPlaces(existing, places) {
+  const ids = new Set(existing.map(p => p.id));
+  const phones = new Set(existing.map(p => dig(p.phone)).filter(x => x.length === 10));
+  const hosts = new Set(existing.map(p => host(p.website)).filter(Boolean));
+  const added = [];
+  for (const p of places) {
+    const ph = dig(p.phone), hs = host(p.website);
+    if (ids.has(p.id) || (ph.length === 10 && phones.has(ph)) || (hs && hosts.has(hs))) continue;
+    ids.add(p.id); if (ph.length === 10) phones.add(ph); if (hs) hosts.add(hs);
+    added.push({ ...p, status: 'found', fit: null, log: [], createdAt: nowIso(), updatedAt: nowIso() });
+  }
+  return added;
 }
 
 const dig = v => String(v || '').replace(/\D/g, '').slice(-10);
@@ -308,6 +509,69 @@ export function detailGrounded(detail, site) {
   return hits / keys.length >= 0.5;
 }
 
+// ------------------------------------------------------------------ finding businesses on OpenStreetMap (Auto-find)
+// Same searches as the CRM's "Find businesses" button (crm-pro/js/prospects.js): keep the two in step.
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const Q = {
+  dealer: ['nwr["shop"="car"]'],
+  body: ['nwr["shop"="car_repair"]["name"~"collision|body|paint|glass|restoration|dent",i]', 'nwr["craft"="car_painter"]',
+    'nwr["shop"="car_repair"]["service:vehicle:body_repair"="yes"]', 'nwr["shop"="car_repair"]["service:vehicle:glass"="yes"]'],
+  detail: ['nwr["amenity"="car_wash"]', 'nwr["service:vehicle:detailing"="yes"]', 'nwr["shop"="car_repair"]["name"~"detail",i]', 'nwr["shop"="car"]["name"~"detail",i]'],
+  repair: ['nwr["shop"="car_repair"]', 'nwr["shop"="tyres"]'],
+  fleet: ['nwr["amenity"="car_rental"]', 'nwr["amenity"="truck_rental"]', 'nwr["name"~"limo|limousine",i]["office"]', 'nwr["name"~"limo|limousine",i]["shop"]'],
+  moto: ['nwr["shop"="motorcycle"]', 'nwr["shop"="atv"]']
+};
+const miles = (a1, o1, a2, o2) => { const r = Math.PI / 180, x = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), y = (a2 - a1) * r; return Math.sqrt(x * x + y * y) * 3958.8; };
+function catOf(t, wanted) {
+  const n = `${t.name || ''} ${t.brand || ''}`;
+  let c = '';
+  if (t.amenity === 'car_wash' || t['service:vehicle:detailing'] === 'yes' || (/detail/i.test(n) && (t.shop === 'car_repair' || t.shop === 'car'))) c = 'detail';
+  else if (t.craft === 'car_painter' || (t.shop === 'car_repair' && (/collision|body|paint|glass|restoration|dent/i.test(n) || t['service:vehicle:body_repair'] === 'yes' || t['service:vehicle:glass'] === 'yes'))) c = 'body';
+  else if (t.shop === 'motorcycle' || t.shop === 'atv') c = 'moto';
+  else if (t.amenity === 'car_rental' || t.amenity === 'truck_rental' || /limo|limousine/i.test(n)) c = 'fleet';
+  else if (t.shop === 'car') c = 'dealer';
+  else if (t.shop === 'car_repair' || t.shop === 'tyres') c = 'repair';
+  if (c && !wanted.includes(c) && c === 'body' && wanted.includes('repair')) c = 'repair';
+  return wanted.includes(c) ? c : '';
+}
+export function overpassQuery(cats, lat, lon, radiusMi) {
+  const around = `(around:${Math.round(radiusMi * 1609.34)},${lat},${lon});`;
+  return `[out:json][timeout:30];(${[...new Set(cats.flatMap(c => Q[c] || []))].map(q => q + around).join('')});out center tags 600;`;
+}
+export function toPlaces(elements, wanted, lat0, lon0) {
+  const out = [], seen = new Set();
+  for (const e of elements || []) {
+    const t = e.tags || {}, name = String(t.name || t.brand || '').trim();
+    if (!name || Object.keys(t).some(k => /^(disused|abandoned|was):/.test(k))) continue;
+    const c = catOf(t, wanted); if (!c) continue;
+    const lat = e.lat ?? (e.center && e.center.lat), lon = e.lon ?? (e.center && e.center.lon);
+    if (lat == null || lon == null) continue;
+    const id = `osm:${e.type}/${e.id}`; if (seen.has(id)) continue; seen.add(id);
+    out.push({ id, name, cat: c, brand: t.brand || '', addr: [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), city: t['addr:city'] || '',
+      phone: t.phone || t['contact:phone'] || '', website: t.website || t['contact:website'] || t.url || '', email: t.email || t['contact:email'] || '',
+      lat, lon, dist: Math.round(miles(lat0, lon0, lat, lon) * 10) / 10 });
+  }
+  return out.sort((a, b) => a.dist - b.dist);
+}
+async function overpass(q) {
+  let last = 'could not reach the map service';
+  for (const url of OVERPASS) {
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'User-Agent': UA, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: timeoutSignal(45000) });
+      if (!r.ok) { last = r.status === 429 || r.status >= 500 ? `the map service was too busy (${r.status})` : `the map service answered ${r.status}`; continue; }
+      if (!/json/i.test(r.headers.get('content-type') || '')) { last = 'the map service sent an unexpected answer'; continue; }
+      const data = await r.json();
+      if (data && /error/i.test(String(data.remark || '')) && !(data.elements || []).length) { last = 'the map service was too busy'; continue; }
+      return data;
+    } catch (e) { last = e && e.name === 'TimeoutError' ? 'the map service took too long' : 'could not reach the map service'; }
+  }
+  throw new Error(last);
+}
+export async function searchArea(s, area) {
+  const data = await overpass(overpassQuery(s.cats, area.lat, area.lon, s.radius));
+  return toPlaces(data.elements, s.cats, area.lat, area.lon).slice(0, 400).map(p => cleanPlace({ ...p, area: area.key })).filter(Boolean);
+}
+
 // ------------------------------------------------------------------ prompts
 function senderBlock(s) {
   return `EM TINTING (the sender)\nWhat they sell: ${s.sell}\nWhat they are offering this business: ${s.offer}`;
@@ -447,31 +711,30 @@ export async function handleOutreach(req, env, url, { ok, headers }) {
   try {
     const b = book(env);
     if (route === 'state' && req.method === 'GET') {
-      const [saved, prospects, bud] = await Promise.all([b.settings(), b.all(), budget(env)]);
-      return json({ settings: cleanSettings(saved || DEFAULTS), saved: !!saved, prospects, cats: CATS, budget: bud });
+      return new Response(await b.stateJson(), { status: 200, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
     if (req.method !== 'POST') return json({ error: 'not found' }, 404);
     let body;
     try { body = await req.json(); } catch (e) { return json({ error: 'bad request' }, 400); }
     if (!body || typeof body !== 'object') return json({ error: 'bad request' }, 400);
 
-    if (route === 'settings') return json({ settings: await b.saveSettings(cleanSettings(body.settings)) });
+    if (route === 'settings') {
+      const saved = (await b.settings()) || {};
+      const next = body.settings && typeof body.settings === 'object' ? { ...saved, ...body.settings } : saved;
+      return json({ settings: await b.saveSettings(cleanSettings(next)) });
+    }
 
     if (route === 'add') {
       const places = Array.isArray(body.places) ? body.places.slice(0, 400).map(cleanPlace).filter(Boolean) : [];
-      const existing = await b.all();
-      const ids = new Set(existing.map(p => p.id));
-      const phones = new Set(existing.map(p => dig(p.phone)).filter(x => x.length === 10));
-      const hosts = new Set(existing.map(p => host(p.website)).filter(Boolean));
-      const added = [];
-      for (const p of places) {
-        const ph = dig(p.phone), hs = host(p.website);
-        if (ids.has(p.id) || (ph.length === 10 && phones.has(ph)) || (hs && hosts.has(hs))) continue;
-        ids.add(p.id); if (ph.length === 10) phones.add(ph); if (hs) hosts.add(hs);
-        added.push({ ...p, status: 'found', fit: null, log: [], createdAt: nowIso(), updatedAt: nowIso() });
-      }
-      if (added.length) await b.putMany(added);
-      return json({ added, skipped: places.length - added.length });
+      const area = /^([a-z]{3,20}|g:-?\d{1,3}(\.\d+)?,-?\d{1,3}(\.\d+)?)$/.test(String(body.area || '')) ? String(body.area) : '';
+      return json(await b.addPlaces(places, area));
+    }
+
+    if (route === 'autorun') {
+      const r = await b.autoStep();
+      if (r.off) return json({ error: 'Turn on Auto-find in Setup first.' }, 400);
+      if (r.busy) return json({ busy: true });
+      return json(r);
     }
 
     const id = str(body.id, 80);
