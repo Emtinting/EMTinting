@@ -2,15 +2,19 @@
 // OpenStreetMap, reads their websites, scores the fit and drafts a personal first email with the shop's free
 // Workers AI (em-tinting-ai Worker, /outreach/*, owner sign-in required). Nothing is sent from here: "Send" opens the
 // owner's own email (mail app, Gmail or Yahoo Mail) with the message filled in, and the list tracks what happens next.
+// Auto-find (Setup): the Worker searches the owner's areas and reads/drafts on its own schedule; if the map service
+// turns the Worker away, this screen runs that search from the browser the next time it's open.
 import { db, esc, icon, toast, sheet, busy, ago, phoneFmt, telHref, confirmBox, insert, todayYmd, dateLabel, timeLabel } from './core.js';
 
 const API = 'https://em-tinting-ai.marianoemmanuel76.workers.dev/outreach/';
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const GEOCODE = 'https://nominatim.openstreetmap.org/search?';
 export const CENTERS = {
   richmond: ['Richmond', 29.5822, -95.7608], sugarland: ['Sugar Land', 29.6197, -95.6349], katy: ['Katy', 29.7858, -95.8245],
   houston: ['Houston', 29.7604, -95.3698], rosenberg: ['Rosenberg', 29.5572, -95.8086], fulshear: ['Fulshear', 29.6930, -95.8994]
 };
-// OpenStreetMap searches per customer type
+const MAX_AREAS = 8;
+// OpenStreetMap searches per customer type (the Worker has the same list for Auto-find: keep them in step)
 const Q = {
   dealer: ['nwr["shop"="car"]'],
   body: ['nwr["shop"="car_repair"]["name"~"collision|body|paint|glass|restoration|dent",i]', 'nwr["craft"="car_painter"]',
@@ -23,7 +27,7 @@ const Q = {
 const FILTERS = [['waiting', 'Waiting on you'], ['new', 'Not read yet'], ['sent', 'Sent'], ['talking', 'Talking'], ['won', 'Won'], ['other', 'Not a fit / skipped']];
 const PER_RUN = 10, FOLLOW_DAYS = 5, NEURONS_PER_DRAFT = 35;
 
-const S = { loaded: false, loading: null, at: 0, error: '', settings: null, saved: false, prospects: [], cats: {}, budget: null };
+const S = { loaded: false, loading: null, at: 0, error: '', settings: null, saved: false, prospects: [], cats: {}, budget: null, auto: null };
 let filter = localStorage.getItem('emx_out_f') || 'waiting';
 let run = null, root = null;
 const redraw = () => { if (root && root.isConnected) draw(root); };
@@ -47,9 +51,19 @@ async function api(path, body) {
 function load() {
   if (S.loading) return S.loading;
   S.loading = api('state').then(j => { Object.assign(S, j, { loaded: true, error: '', at: Date.now() }); })
-    .catch(e => { S.error = e.message; }).finally(() => { S.loading = null; redraw(); });
+    .catch(e => { S.error = e.message; }).finally(() => { S.loading = null; redraw(); setTimeout(autoFallback, 0); });
   return S.loading;
 }
+
+// search areas: presets or any town / ZIP ({ key, name, lat, lon })
+const presetArea = k => CENTERS[k] ? { key: k, name: CENTERS[k][0], lat: CENTERS[k][1], lon: CENTERS[k][2] } : null;
+export function areasOf(st = S.settings) {
+  const list = st && Array.isArray(st.areas) && st.areas.length ? st.areas : [presetArea(st && st.center) || presetArea('richmond')];
+  return list.filter(a => a && Number.isFinite(a.lat) && Number.isFinite(a.lon));
+}
+const areaKey = (lat, lon) => `g:${Math.round(lat * 1e4) / 1e4},${Math.round(lon * 1e4) / 1e4}`;
+const joinNames = names => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+const areaNames = () => joinNames(areasOf().map(a => a.name));
 
 // ------------------------------------------------------------------ finding businesses (OpenStreetMap, from this browser)
 const miles = (a1, o1, a2, o2) => { const r = Math.PI / 180, x = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), y = (a2 - a1) * r; return Math.sqrt(x * x + y * y) * 3958.8; };
@@ -95,18 +109,78 @@ async function overpass(q) {
   }
   throw last;
 }
+async function searchArea(area) {
+  const st = S.settings;
+  const data = await overpass(overpassQuery(st.cats, area.lat, area.lon, st.radius));
+  const places = toPlaces(data.elements, st.cats, area.lat, area.lon).slice(0, 400).map(p => ({ ...p, area: area.key }));
+  const j = await api('add', { places, area: area.key });   // also tells Auto-find this area was just searched
+  j.added.forEach(put);
+  return { found: places.length, added: j.added.length };
+}
 async function find() {
-  const st = S.settings, [label, lat, lon] = CENTERS[st.center] || CENTERS.richmond;
-  run = { kind: 'find', label: `Searching within ${st.radius} miles of ${label}…` }; redraw();
+  const st = S.settings, areas = areasOf();
+  run = { kind: 'find', label: '' };
+  let found = 0, added = 0, lastErr = null; const failed = [];
   try {
-    const data = await overpass(overpassQuery(st.cats, lat, lon, st.radius));
-    const places = toPlaces(data.elements, st.cats, lat, lon).slice(0, 400);
-    if (!places.length) { toast('No businesses of those types found there. Try a bigger area or more customer types in Setup.', 'err'); return; }
-    const j = await api('add', { places });
-    j.added.forEach(put);
-    toast(`Found ${places.length} businesses within ${st.radius} mi of ${label}. ${j.added.length ? j.added.length + ' new.' : 'All already in your list.'}`);
-    if (j.added.length) setFilter('new', false);
+    for (const [i, a] of areas.entries()) {
+      run.label = `Searching within ${st.radius} miles of ${a.name}${areas.length > 1 ? ` (${i + 1} of ${areas.length})` : ''}…`; redraw();
+      try { const r = await searchArea(a); found += r.found; added += r.added; }
+      catch (e) { if (e.status === 401) throw e; failed.push(a.name); lastErr = e; }
+    }
+    if (failed.length === areas.length) throw lastErr;
+    const missed = failed.length ? ` Couldn't search ${joinNames(failed)} right now.` : '';
+    if (!found) { toast('No businesses of those types found there. Try a bigger distance or more customer types in Setup.' + missed, 'err'); return; }
+    toast(`Found ${found} business${found === 1 ? '' : 'es'} around ${areaNames()}. ${added ? added + ' new.' : 'All already in your list.'}${missed}`);
+    if (added) setFilter('new', false);
   } finally { run = null; redraw(); }
+}
+
+// ------------------------------------------------------------------ Auto-find
+// The map service sometimes turns the Worker away. The Worker marks that area and this screen searches it instead.
+let fallbackTried = '';
+async function autoFallback() {
+  const a = S.auto, err = a && a.searchError;
+  if (!S.loaded || !S.settings || !S.settings.auto || !err || run || !root || !root.isConnected) return;
+  const area = areasOf().find(x => x.key === err.key);
+  const tag = err.key + '@' + err.at;
+  if (!area || fallbackTried === tag) return;
+  fallbackTried = tag;
+  run = { kind: 'find', label: `Auto-find: searching ${area.name} from this screen…` }; redraw();
+  let r = null;
+  try { r = await searchArea(area); } catch (e) { /* stays marked: the Worker tries again later */ }
+  finally { run = null; }
+  if (r) toast(`Auto-find searched ${area.name}: ${r.found} business${r.found === 1 ? '' : 'es'}${r.added ? `, ${r.added} new` : ''}.`);
+  redraw(); load();
+}
+async function autorunNow() {
+  if (run) return;
+  run = { kind: 'find', label: 'Auto-find is working…' }; redraw();
+  try {
+    const j = await api('autorun', {});
+    const handOff = j.auto && j.auto.searchError && areasOf().some(x => x.key === j.auto.searchError.key);   // this screen searches it next
+    if (j.busy) toast('Auto-find is already working. Check back in a minute.');
+    else if (j.auto && j.auto.last && !handOff) toast(j.auto.last.what, j.auto.last.bad ? 'err' : 'ok');
+  } finally { run = null; redraw(); }
+  await load();
+}
+const inTime = iso => {
+  const m = (new Date(iso).getTime() - Date.now()) / 60000;
+  if (!(m > 1)) return 'in a moment';
+  if (m < 60) return `in ${Math.round(m)} min`;
+  const d = new Date(iso), t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? `at ${t}` : d.toDateString() === new Date(Date.now() + 864e5).toDateString() ? `tomorrow at ${t}` : `on ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+};
+function autoStrip() {
+  const st = S.settings, a = S.auto || {};
+  if (!st.auto) return `<div class="out-auto"><span class="out-dot"></span><div class="out-auto-t"><b>Auto-find is off</b><small>Turn it on and it searches ${esc(areaNames())} and writes the emails by itself, so they're waiting here when you open this page.</small></div>
+    <button class="btn sm" type="button" data-auto-on>${icon('zap')}Turn on</button></div>`;
+  const reads = a.day === new Date().toISOString().slice(0, 10) ? a.reads || 0 : 0;
+  const last = a.last ? `Last run ${ago(a.last.at)}: ${a.last.what}` : 'Starting shortly.';
+  const err = a.searchError && areasOf().some(x => x.key === a.searchError.key) ? ` The map service turned the server away for ${a.searchError.name}, so this screen searches it while it's open.` : '';
+  return `<div class="out-auto on"><span class="out-dot"></span><div class="out-auto-t"><b>Auto-find is on</b>
+    <small>Looks in ${esc(areaNames())} and reads up to ${st.perDay} websites a day (${reads} today).${esc(err)}</small>
+    <small class="${a.last && a.last.bad ? 'hot' : ''}">${esc(last)}${a.next ? ` Next run ${esc(inTime(a.next))}.` : ''}</small></div>
+    <button class="btn sm ghost" type="button" data-autorun ${run ? 'disabled' : ''}>${icon('refresh')}Run now</button></div>`;
 }
 
 // ------------------------------------------------------------------ reading websites + drafting (Worker)
@@ -183,24 +257,34 @@ const fitBadge = (p, big) => `<span class="fit fit-${fitTone(p.fit)}${big ? ' bi
 const dotTone = p => ({ found: 'new', ready: 'ready', sent: 'sent', talking: 'talk', meeting: 'talk', won: 'won' }[p.status] || 'off');
 
 function radar(P) {
-  const st = S.settings, [label, lat0, lon0] = CENTERS[st.center] || CENTERS.richmond, R = st.radius;
+  const st = S.settings, areas = areasOf(), R0 = st.radius;
+  const lat0 = areas.reduce((t, a) => t + a.lat, 0) / areas.length, lon0 = areas.reduce((t, a) => t + a.lon, 0) / areas.length;
+  const kx = 69.17 * Math.cos(lat0 * Math.PI / 180), ky = 69.0;
+  const off = (lat, lon) => [(lon - lon0) * kx, (lat - lat0) * ky];
+  const centers = areas.map(a => off(a.lat, a.lon));
+  const R = Math.max(...centers.map(([x, y]) => Math.hypot(x, y) + R0));
+  const px = (dx, dy) => [(100 + dx / R * 90).toFixed(1), (100 - dy / R * 90).toFixed(1)];
   const dots = P.filter(p => p.lat != null && p.lon != null).map(p => {
-    const dx = (p.lon - lon0) * 69.17 * Math.cos(lat0 * Math.PI / 180), dy = (p.lat - lat0) * 69.0;
-    if (Math.hypot(dx, dy) > R * 1.04) return '';
-    return `<circle cx="${(100 + dx / R * 90).toFixed(1)}" cy="${(100 - dy / R * 90).toFixed(1)}" r="2.7" class="rd-${dotTone(p)}"><title>${esc(p.name)}</title></circle>`;
+    const [dx, dy] = off(p.lat, p.lon);
+    if (!centers.some(([x, y]) => Math.hypot(dx - x, dy - y) <= R0 * 1.04)) return '';
+    const [cx, cy] = px(dx, dy);
+    return `<circle cx="${cx}" cy="${cy}" r="2.7" class="rd-${dotTone(p)}"><title>${esc(p.name)}</title></circle>`;
   }).join('');
-  return `<svg viewBox="0 0 200 200" class="radar${run ? ' hunting' : ''}" role="img" aria-label="${P.length} businesses within ${R} miles of ${esc(label)}">
+  const label = areaNames();
+  const homes = areas.length > 1 ? centers.map(([x, y], i) => { const [cx, cy] = px(x, y); return `<circle cx="${cx}" cy="${cy}" r="${(R0 / R * 90).toFixed(1)}" class="rd-area"/><circle cx="${cx}" cy="${cy}" r="3.2" class="rd-home"><title>${esc(areas[i].name)}</title></circle>`; }).join('') : '';
+  return `<svg viewBox="0 0 200 200" class="radar${run ? ' hunting' : ''}" role="img" aria-label="${P.length} businesses within ${R0} miles of ${esc(label)}">
     <defs><linearGradient id="rdg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d92332" stop-opacity="0"/><stop offset="1" stop-color="#d92332" stop-opacity=".45"/></linearGradient></defs>
     <circle cx="100" cy="100" r="90" class="rd-ring"/><circle cx="100" cy="100" r="60" class="rd-ring"/><circle cx="100" cy="100" r="30" class="rd-ring"/>
     <path d="M100 10v180M10 100h180" class="rd-ring"/>
     <g class="rd-sweep"><path d="M100 100 L100 10 A90 90 0 0 1 163.6 36.4 Z" fill="url(#rdg)"/></g>
-    ${dots}<circle cx="100" cy="100" r="4.5" class="rd-home"/></svg>
+    ${homes}${dots}${areas.length > 1 ? '' : '<circle cx="100" cy="100" r="4.5" class="rd-home"/>'}</svg>
     <div class="rd-legend"><span><i class="rd-new"></i>Found</span><span><i class="rd-ready"></i>Ready</span><span><i class="rd-sent"></i>Sent</span><span><i class="rd-talk"></i>Talking</span><span><i class="rd-won"></i>Won</span></div>
-    <p class="small muted">${R} miles around ${esc(label)}</p>`;
+    <p class="small muted">${R0} miles around ${esc(label)}</p>`;
 }
 
 function row(p) {
-  const sub = [cat(p), p.city, p.dist != null ? p.dist + ' mi' : ''].filter(Boolean).join(' · ');
+  const areas = areasOf(), from = areas.length > 1 && p.area ? (areas.find(a => a.key === p.area) || {}).name : '';
+  const sub = [cat(p), p.city, p.dist != null ? p.dist + ' mi' + (from ? ' from ' + from : '') : ''].filter(Boolean).join(' · ');
   const need = needsYou(p);
   return `<div class="row-item"><button type="button" data-p="${esc(p.id)}">${fitBadge(p)}
     <span class="row-main"><b>${esc(p.name)}</b><small>${esc(sub)}</small><small class="out-line${need ? ' need' : ''}">${esc(need || statusLine(p))}</small></span>${icon('right')}</button></div>`;
@@ -241,18 +325,26 @@ function draw(el) {
       <button class="btn ghost" type="button" data-setup>${icon('settings')}Setup</button>
       <span class="out-meta">${left != null ? `Free AI drafts left today: about ${left}` : ''}</span>
     </div>
+    ${S.saved || S.settings.auto ? autoStrip() : ''}
     ${run ? `<div class="out-run"><span class="spinner"></span><span>${run.kind === 'read' ? `Reading ${Math.min(run.done + 1, run.total)} of ${run.total}: <b>${esc(run.label)}</b>` : esc(run.label)}</span>
       ${run.kind === 'read' ? `<div class="out-prog"><i style="width:${Math.round(run.done / run.total * 100)}%"></i></div><button class="btn sm ghost" type="button" data-stop>Stop</button>` : ''}</div>` : ''}
     ${P.length ? `<div class="list-tools"><div class="seg" role="tablist">${FILTERS.map(([k, l]) => `<button type="button" data-f="${k}" class="${k === filter ? 'on' : ''}">${l} <em>${groups[k].length}</em></button>`).join('')}</div></div>
     ${filter === 'waiting' && waiting ? `<p class="small muted">Tip: send 10 to 20 a day from your own email so it reads like one person writing, not bulk mail.</p>` : ''}
     <div class="rows out-list">${list.map(row).join('') || `<p class="empty sm">${filter === 'waiting' ? (unread ? 'Nothing waiting. Press “Read & pick” to read the next websites.' : 'Nothing waiting on you.') : 'Nothing here yet.'}</p>`}</div>`
-    : `<div class="empty">${icon('search')}<h3>Find businesses that could send you work</h3><p>Dealerships, body shops, detailers and more around ${esc((CENTERS[S.settings.center] || CENTERS.richmond)[0])}. Press “Find businesses” to start.</p></div>`}
-    <p class="small muted out-credit">Business listings © OpenStreetMap contributors. Websites are only read when you press “Read &amp; pick”. Emails are only sent by you, from your own email.</p>
+    : `<div class="empty">${icon('search')}<h3>Find businesses that could send you work</h3><p>Dealerships, body shops, detailers and more around ${esc(areaNames())}. ${S.settings.auto ? 'Auto-find is on, so they show up here by themselves, or press “Find businesses” to search now.' : 'Press “Find businesses” to start.'}</p></div>`}
+    <p class="small muted out-credit">Business listings and place search © OpenStreetMap contributors. Websites are read by Auto-find when it's on, or when you press “Read &amp; pick”. Emails are only sent by you, from your own email.</p>
   </div>`;
   el.querySelectorAll('[data-setup]').forEach(b => b.onclick = openSetup);
   const f = el.querySelector('[data-find]'); if (f) f.onclick = () => busy(null, find);
   const r = el.querySelector('[data-read]'); if (r) r.onclick = () => busy(null, readNext);
   const st = el.querySelector('[data-stop]'); if (st) st.onclick = () => { if (run) { run.stop = true; st.disabled = true; st.textContent = 'Stopping…'; } };
+  const ar = el.querySelector('[data-autorun]'); if (ar) ar.onclick = () => busy(null, autorunNow);
+  const ao = el.querySelector('[data-auto-on]'); if (ao) ao.onclick = () => busy(ao, async () => {
+    const j = await api('settings', { settings: { auto: true } });
+    S.settings = j.settings; S.saved = true; redraw();
+    toast('Auto-find is on. Starting the first search…');
+    await autorunNow();
+  });
   el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => setFilter(b.dataset.f));
   el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openProspect(b.dataset.p));
 }
@@ -267,29 +359,92 @@ export default {
 };
 
 // ------------------------------------------------------------------ setup
+// a town or ZIP code -> places to pick from (OpenStreetMap Nominatim, from this browser, only when the owner adds one)
+export async function geocode(q) {
+  const zip = /^\d{5}$/.test(q);
+  const params = zip ? { postalcode: q, country: 'United States' } : { q, countrycodes: 'us' };
+  let r;
+  try { r = await fetch(GEOCODE + new URLSearchParams({ ...params, format: 'jsonv2', addressdetails: '1', limit: '6' }), { headers: { Accept: 'application/json' } }); }
+  catch (e) { throw new Error('Could not look that place up. Check your connection.'); }
+  if (!r.ok) throw new Error('The place search is busy right now. Try again in a minute.');
+  const seen = new Set(), out = [];
+  for (const x of await r.json()) {
+    const ad = x.address || {}, lat = Number(x.lat), lon = Number(x.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const town = ad.city || ad.town || ad.village || ad.hamlet || ad.suburb || ad.municipality || ad.county || x.name || '';
+    const state = ad.state && ad.state !== 'Texas' ? ad.state : '';
+    const name = (zip ? `${q}${town ? ' (' + town + ')' : ''}` : [town || q, state].filter(Boolean).join(', ')).slice(0, 60);
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    out.push({ key: areaKey(lat, lon), name, lat: Math.round(lat * 1e4) / 1e4, lon: Math.round(lon * 1e4) / 1e4, label: String(x.display_name || name).replace(/, United States$/, '') });
+  }
+  return out;
+}
+
 function openSetup() {
   const st = S.settings;
+  let areas = areasOf().map(a => ({ ...a }));
   const opt = (v, cur, label) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${label}</option>`;
   const s = sheet({ title: 'Setup', sub: 'What you sell and who your dream customers are', body: `<form id="osf" class="stack">
     <label class="field"><span>What you sell</span><textarea name="sell" rows="4" maxlength="1500">${esc(st.sell)}</textarea><small class="hint">The AI only says what's written here about EM Tinting. Keep it true.</small></label>
     <label class="field"><span>What you're offering these businesses</span><textarea name="offer" rows="3" maxlength="800">${esc(st.offer)}</textarea><small class="hint">Only promise what you'll really do, e.g. “dealer pricing on ceramic tint” if you offer it.</small></label>
     <div class="field"><span>Dream customers</span><div class="chips">${Object.entries(S.cats).map(([k, c]) => `<label class="chip-check"><input type="checkbox" name="cats" value="${k}"${st.cats.includes(k) ? ' checked' : ''}><span>${esc(c.label)}</span></label>`).join('')}</div></div>
-    <div class="grid-2"><label class="field"><span>Search around</span><select name="center">${Object.entries(CENTERS).map(([k, c]) => opt(k, st.center, c[0])).join('')}</select></label>
-      <label class="field"><span>Within</span><select name="radius">${[5, 10, 15, 25, 40].map(n => opt(n, st.radius, n + ' miles')).join('')}</select></label></div>
+    <div class="field"><span>Where to look</span>
+      <div class="area-list" data-areas></div>
+      <div class="area-add"><input name="areaq" maxlength="80" placeholder="Add a town or ZIP code" autocomplete="off" enterkeyhint="search" aria-label="Add a town or ZIP code"><button class="btn sm" type="button" data-area-add>${icon('plus')}Add</button></div>
+      <div class="area-hits" data-area-hits></div>
+      <div class="area-quick" data-area-quick></div></div>
+    <label class="field"><span>Within</span><select name="radius">${[5, 10, 15, 25, 40].map(n => opt(n, st.radius, n + ' miles of each place')).join('')}</select></label>
     <label class="field"><span>Write emails when the fit score is at least</span><select name="minFit">${[30, 40, 50, 60, 70, 80].map(n => opt(n, st.minFit, n + ' out of 100')).join('')}</select></label>
+    <h3 class="sec-title">Auto-find</h3>
+    <label class="out-switch"><input type="checkbox" name="auto"${st.auto ? ' checked' : ''}><i aria-hidden="true"></i><span><b>Search and write emails by itself</b><small>About every 15 minutes it reads the next website and writes the email, and it looks for new businesses in each place every 2 weeks. Nothing is sent: the emails wait here for you to review.</small></span></label>
+    <label class="field"><span>Websites to read a day</span><select name="perDay">${[5, 10, 15, 20, 30, 40].map(n => opt(n, st.perDay || 15, n + ' a day')).join('')}</select><small class="hint">Each one uses one of your free AI drafts (about 70 a day). Auto-find always leaves about 20 for you.</small></label>
     <h3 class="sec-title">Your emails</h3>
     <div class="grid-2"><label class="field"><span>Your name (signature)</span><input name="sigName" maxlength="80" value="${esc(st.sigName)}" autocomplete="name"></label>
       <label class="field"><span>Phone (signature)</span><input name="sigPhone" maxlength="40" value="${esc(st.sigPhone)}" inputmode="tel"></label></div>
     <label class="field"><span>Mailing address (needed to send)</span><input name="address" maxlength="200" value="${esc(st.address)}" placeholder="Street or P.O. box, city, state ZIP"><small class="hint">U.S. law (CAN-SPAM) requires a postal address in sales emails. A P.O. box works.</small></label>
     <label class="field"><span>Send emails with</span><select name="sendWith">${opt('app', st.sendWith, 'My phone or computer’s mail app')}${opt('gmail', st.sendWith, 'Gmail (website)')}${opt('yahoo', st.sendWith, 'Yahoo Mail (website)')}</select></label>
   </form>`, foot: `<button class="btn ghost" type="button" data-x>Cancel</button><button class="btn primary" type="button" data-save>Save</button>` });
+  const box = s.$('[data-areas]'), hits = s.$('[data-area-hits]'), quick = s.$('[data-area-quick]'), q = s.$('[name=areaq]'), addBtn = s.$('[data-area-add]');
+  const paintAreas = () => {
+    box.innerHTML = areas.map((a, i) => `<span class="area-chip">${icon('pin')}<b>${esc(a.name)}</b><button type="button" data-rm="${i}" aria-label="Remove ${esc(a.name)}">${icon('x')}</button></span>`).join('');
+    const free = Object.keys(CENTERS).filter(k => !areas.some(a => a.key === k));
+    quick.innerHTML = areas.length < MAX_AREAS && free.length ? free.map(k => `<button type="button" class="area-pre" data-pre="${k}">+ ${esc(CENTERS[k][0])}</button>`).join('') : '';
+    box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { if (areas.length < 2) return toast('Keep at least one place to look.', 'err'); areas.splice(Number(b.dataset.rm), 1); paintAreas(); });
+    quick.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => addArea(presetArea(b.dataset.pre)));
+  };
+  const addArea = a => {
+    if (!a) return;
+    if (areas.some(x => x.key === a.key || x.name.toLowerCase() === a.name.toLowerCase())) { toast(`${a.name} is already in the list.`); return; }
+    if (areas.length >= MAX_AREAS) { toast(`Up to ${MAX_AREAS} places. Remove one first.`, 'err'); return; }
+    areas.push({ key: a.key, name: a.name, lat: a.lat, lon: a.lon }); hits.innerHTML = ''; q.value = ''; paintAreas();
+  };
+  const lookUp = () => busy(addBtn, async () => {
+    const text = q.value.trim().replace(/\s+/g, ' ');
+    if (text.length < 2) throw new Error('Type a town name or a 5-digit ZIP code.');
+    const pre = Object.keys(CENTERS).find(k => CENTERS[k][0].toLowerCase() === text.toLowerCase().replace(/,?\s*(tx|texas)$/, ''));
+    if (pre) return addArea(presetArea(pre));
+    const found = await geocode(text);
+    if (!found.length) { hits.innerHTML = `<p class="hint">Couldn't find “${esc(text)}”. Try the town and state, like “Cypress, TX”, or a ZIP code.</p>`; return; }
+    if (found.length === 1) return addArea(found[0]);
+    hits.innerHTML = `<p class="hint">Which one?</p>` + found.map((a, i) => `<button type="button" class="area-hit" data-hit="${i}"><b>${esc(a.name)}</b><small>${esc(a.label)}</small></button>`).join('');
+    hits.querySelectorAll('[data-hit]').forEach(b => b.onclick = () => addArea(found[Number(b.dataset.hit)]));
+  });
+  addBtn.onclick = lookUp;
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookUp(); } });
+  paintAreas();
+
   s.$('[data-x]').onclick = () => s.close();
   s.$('[data-save]').onclick = e => busy(e.currentTarget, async () => {
     const f = s.$('#osf'), v = n => f.elements[n].value.trim();
     const cats = [...f.querySelectorAll('[name=cats]:checked')].map(i => i.value);
     if (!cats.length) throw new Error('Pick at least one kind of dream customer.');
-    const j = await api('settings', { settings: { sell: v('sell'), offer: v('offer'), cats, center: v('center'), radius: Number(v('radius')), minFit: Number(v('minFit')), sigName: v('sigName'), sigPhone: v('sigPhone'), address: v('address'), sendWith: v('sendWith') } });
+    if (q.value.trim() && !areas.some(a => a.name.toLowerCase() === q.value.trim().toLowerCase())) throw new Error(`Press “Add” to add ${q.value.trim()}, or clear that box.`);
+    const wasAuto = !!st.auto, auto = f.elements.auto.checked;
+    const j = await api('settings', { settings: { sell: v('sell'), offer: v('offer'), cats, areas, center: areas[0].key in CENTERS ? areas[0].key : st.center, radius: Number(v('radius')), minFit: Number(v('minFit')),
+      sigName: v('sigName'), sigPhone: v('sigPhone'), address: v('address'), sendWith: v('sendWith'), auto, perDay: Number(v('perDay')) } });
     S.settings = j.settings; S.saved = true; s.close(); redraw();
+    if (auto && !wasAuto) setTimeout(() => autorunNow().catch(err => toast(err.message, 'err')), 400);
   }, 'Setup saved');
 }
 
