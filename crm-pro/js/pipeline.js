@@ -5,6 +5,7 @@ import { store, esc, icon, money, ago, phoneFmt, telHref, smsHref, fullName, cus
 import { draggable } from './dnd.js';
 import { openQuote, newQuoteSheet } from './billing.js';
 import { newAppointmentSheet } from './appointment.js';
+import { leadReferral } from './growth.js';
 
 export const STAGES = [
   { id: 'new', label: 'New lead', hint: 'Website & AI chat' },
@@ -55,8 +56,10 @@ export function pipelineCards() {
     const stage = leadStage(a, group.get(key(a))), n = visits.get(key(a));
     if ((stage === 'lost' || stage === 'won') && !recent(a.last_seen_at)) continue;
     const fromChat = /AI chat/.test(a.notes || '');
+    const ids = group.get(key(a)), ref = leadReferral(store.booking_attempts.filter(x => ids.includes(x.id)));
+    const refTag = ref ? `Referral · ${ref.by ? (ref.by.company || ref.by.first_name || 'link') : 'link'} · ` : '';
     cards.push({ kind: 'lead', id: a.id, stage, at: a.last_seen_at, name: leadName(a), vehicle: leadVehicle(a), service: a.service || 'Website lead',
-      value: leadValue(a), tag: (fromChat ? 'AI chat' : a.last_event === 'submit_clicked' ? 'Quote request' : 'Booking started') + (n > 1 ? ` · ${n} visits` : ''), raw: a });
+      value: leadValue(a), tag: refTag + (fromChat ? 'AI chat' : a.last_event === 'submit_clicked' ? 'Quote request' : 'Booking started') + (n > 1 ? ` · ${n} visits` : ''), raw: a });
   }
   for (const q of store.quotes) {
     const stage = quoteStage(q);
@@ -98,7 +101,7 @@ function card(c) {
   return `<article class="card-lead" data-card="${c.kind}:${c.id}" data-stage="${c.stage}" tabindex="0">
     <div class="cl-top"><b>${esc(c.name)}</b>${c.value ? `<span class="cl-val">${money(c.value)}</span>` : ''}</div>
     <p>${esc(c.service)}</p>${c.vehicle ? `<p class="muted">${icon('car')}${esc(c.vehicle)}</p>` : ''}
-    <div class="cl-foot"><span class="tag ${c.kind === 'quote' ? 'tag-q' : c.tag.startsWith('AI chat') ? 'tag-ai' : ''}">${esc(c.kind === 'quote' ? quoteNo(c.raw) + ' · ' + c.tag : c.tag)}</span><time>${ago(c.at)}</time></div>
+    <div class="cl-foot"><span class="tag ${c.kind === 'quote' ? 'tag-q' : c.tag.startsWith('Referral') ? 'tag-ref' : c.tag.startsWith('AI chat') ? 'tag-ai' : ''}">${esc(c.kind === 'quote' ? quoteNo(c.raw) + ' · ' + c.tag : c.tag)}</span><time>${ago(c.at)}</time></div>
   </article>`;
 }
 
@@ -128,6 +131,8 @@ const leadPrefill = a => ({ first_name: a.first_name, last_name: a.last_name, ph
 export function openLead(id) {
   const a = store.booking_attempts.find(x => x.id === id); if (!a) return;
   const stage = leadStage(a), hist = store.crm_activity.filter(x => x.activity_type === 'lead_stage' && x.description.includes('attempt:' + a.id));
+  const same = x => (String(x.phone || '').replace(/\D/g, '').slice(-10) && String(x.phone || '').replace(/\D/g, '').slice(-10) === String(a.phone || '').replace(/\D/g, '').slice(-10)) || (x.email && String(x.email).toLowerCase().trim() === String(a.email || '').toLowerCase().trim());
+  const ref = leadReferral([a, ...store.booking_attempts.filter(x => x.id !== a.id && same(x))]);
   const row = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
   const s = sheet({ title: leadName(a), sub: `${badge(STAGES.find(x => x.id === stage)?.label || stage, stage === 'lost' ? 'muted' : 'blue')} <span class="muted">${ago(a.last_seen_at)}</span>`, body: `
     <div class="quick">${a.phone ? `<a class="quick-btn" href="${telHref(a.phone)}">${icon('phone')}Call</a><a class="quick-btn" href="${smsHref(a.phone, `Hi ${a.first_name || ''}, this is EM Tinting following up on your ${a.service || 'request'}.`)}">${icon('message')}Text</a>` : ''}
@@ -139,6 +144,7 @@ export function openLead(id) {
       ${row('Preferred time', a.appointment_date ? esc(dateLabel(a.appointment_date) + ' ' + timeLabel(a.appointment_time)) : '')}
       ${row('Est. value', leadValue(a) ? money(leadValue(a)) : '')}
       ${row('Notes', a.notes ? `<span class="pre">${esc(String(a.notes).replace(/\\n/g, '\n'))}</span>` : '')}
+      ${row('Referred by', ref ? (ref.by ? `<button class="link-btn" type="button" data-refby="${ref.by.id}">${esc(fullName(ref.by))}${ref.by.company ? ' · ' + esc(ref.by.company) : ''}</button>` : `Referral link <code>${esc(ref.code)}</code> (no matching customer)`) : '')}
       ${row('From page', a.page_url ? esc(a.page_url.replace(/^https?:\/\/(www\.)?/, '')) : '')}
       ${row('Activity', `${a.interaction_count} interactions · first seen ${ago(a.first_seen_at)}`)}
     </dl>
@@ -149,6 +155,7 @@ export function openLead(id) {
       ${stage !== 'lost' ? `<button class="act" data-a="lost">${icon('x')}<span>Mark lost</span></button>` : `<button class="act" data-a="new">${icon('refresh')}<span>Reopen</span></button>`}
     </div>
     ${hist.length ? `<h3 class="sec-title">History</h3><ol class="timeline">${hist.map(h => `<li><time>${ago(h.created_at)}</time><span>Moved to ${esc((h.description.match(/stage:(\w+)/) || [])[1] || '')}${esc((h.description.split(' · ')[1] || '') ? ' · ' + h.description.split(' · ')[1] : '')}</span></li>`).join('')}</ol>` : ''}` });
+  const rb = s.$('[data-refby]'); if (rb) rb.onclick = () => { s.close(); setTimeout(() => import('./customers.js').then(m => m.openCustomer(rb.dataset.refby)), 270); };
   s.$('[data-a=book]').onclick = () => { s.close(); newAppointmentSheet({ prefill: leadPrefill(a), onSaved: () => setLeadStage(a, 'won') }); };
   s.$('[data-a=quote]').onclick = () => { s.close(); newQuoteSheet({ lead: a, onSaved: () => setLeadStage(a, 'quoted') }); };
   for (const st of ['contacted', 'lost', 'new']) { const b = s.$(`[data-a=${st}]`); if (b) b.onclick = () => busy(b, async () => { await setLeadStage(a, st); s.close(); }, 'Lead updated'); }

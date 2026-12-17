@@ -77,9 +77,11 @@
   input.addEventListener('input', function () { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
   form.addEventListener('submit', function (e) { e.preventDefault(); send(input.value); });
 
+  // referral code remembered by em-site.js (emtinting.com/?ref=code)
+  function withRef(u) { try { var r = JSON.parse(localStorage.getItem('em_ref') || 'null'); if (r && /^[a-z0-9-]{3,48}$/.test(r.c) && Date.now() - r.t < 2592e6 && !/[?&]ref=/.test(u)) { u = u.split('#')[0]; return u + (u.indexOf('?') < 0 ? '?' : '&') + 'ref=' + r.c; } } catch (e) { /* ignore */ } return u; }
   function sendLead(l) {
     var notes = ['AI chat lead from ' + location.pathname, 'Request: ' + (l.details || ''), 'Follow-up consent: ' + (l.consent_to_follow_up ? 'YES - OK to text/email' : 'NO - reply to this request only')].join('\n');
-    var p = { session_id: sid(), last_event: 'submit_clicked', page_url: location.href.slice(0, 500), referrer: doc.referrer.slice(0, 500) || null, user_agent: navigator.userAgent.slice(0, 500),
+    var p = { session_id: sid(), last_event: 'submit_clicked', page_url: withRef(location.href).slice(0, 500), referrer: doc.referrer.slice(0, 500) || null, user_agent: navigator.userAgent.slice(0, 500),
       first_name: l.first_name || null, last_name: l.last_name || null, phone: l.phone || null, email: l.email || null,
       vehicle_year: l.vehicle_year || null, vehicle_make: l.vehicle_make || null, vehicle_model: l.vehicle_model || null, vehicle_type: null,
       service: l.service === 'Colored PPF' ? 'Paint Protection Film (PPF)' : l.service, tint_coverage: null, tint_package: l.service === 'Colored PPF' ? 'Colored PPF' : null, preferred_shade: null,

@@ -656,3 +656,37 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit
   .out-btns .btn{flex:1 1 auto}
 }
 @media (max-width:700px){ .out-kpis .kpi:first-child{grid-column:auto} .out-kpis .kpi{padding:12px 14px} }
+
+/* ------------------------------------------------ Follow-ups & Referrals */
+.grow .g-intro{font-size:13px;margin:-4px 0 0}
+.g-list{display:flex;flex-direction:column;gap:6px}
+.g-item{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px 8px 4px;min-width:0}
+.g-item:hover{border-color:var(--line2)}
+.g-item.g-soft{background:var(--panel)}
+.g-main{flex:1;min-width:0;text-align:left;padding:4px 8px;border-radius:8px}
+.g-main b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-main small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-val{flex:none;font-weight:650;font-variant-numeric:tabular-nums}
+.g-acts{flex:none;display:flex;gap:6px;align-items:center}
+.g-good{color:var(--green)}
+.g-facts .chip{cursor:default}
+.g-link{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:8px 8px 8px 12px;margin-bottom:14px}
+.g-link code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;color:var(--text)}
+.g-search{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:220px}
+.g-search .ic{width:16px;height:16px;color:var(--muted)}
+.g-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:13px}
+.tag.tag-ref{color:#7fe0aa}
+.link-btn{color:var(--text);text-decoration:underline;text-underline-offset:2px;text-align:left}
+.link-btn:hover{color:#fff}
+.quick-btn{min-width:52px}
+.seg button{display:inline-flex;align-items:center;gap:6px}
+.seg button .ic{width:15px;height:15px}
+.stack>.seg{align-self:flex-start}
+@media (max-width:640px){
+  .g-item{flex-wrap:wrap;padding:8px 8px 8px 4px;row-gap:6px}
+  .g-item .g-main{flex:1 1 60%}
+  .g-item .g-acts{flex:1 1 100%;padding-left:4px}
+  .g-item .g-acts .btn{flex:1 1 auto}
+  .g-search{min-width:0;flex:1 1 100%}
+  .g-main small{white-space:normal}
+}

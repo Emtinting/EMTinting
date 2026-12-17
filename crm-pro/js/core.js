@@ -170,17 +170,19 @@ const P = {
   inbox: '<path d="M3 13.5 5.7 5.3A2 2 0 0 1 7.6 4h8.8a2 2 0 0 1 1.9 1.3L21 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19z"/><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/>',
   external: '<path d="M14 3.5h6.5V10M20.5 3.5 11 13M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V7.5A1.5 1.5 0 0 1 5.5 6H10"/>',
   radar: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6.4-6.4"/><circle cx="15.5" cy="14.5" r="1"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  gift: '<path d="M4.5 11.5h15v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/><path d="M3.5 8h17v3.5h-17zM12 8v12.5"/><path d="M12 8C10.6 4.6 7.5 4.2 7.5 6.1 7.5 7.4 9.3 8 12 8zM12 8c1.4-3.4 4.5-3.8 4.5-1.9 0 1.3-1.8 1.9-4.5 1.9z"/>',
   grip: '<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>'
 };
 export const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[name] || ''}</svg>`;
 
 // ---------------------------------------------------------------- toasts
-export function toast(msg, tone = 'ok') {
+export function toast(msg, tone = 'ok', ms = 0) {
   let host = document.getElementById('toasts');
   if (!host) { host = document.createElement('div'); host.id = 'toasts'; host.setAttribute('aria-live', 'polite'); document.body.appendChild(host); }
   const t = document.createElement('div'); t.className = 'toast t-' + tone; t.textContent = msg; host.appendChild(t);
   requestAnimationFrame(() => t.classList.add('in'));
-  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, tone === 'err' ? 6000 : 3200);
+  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, ms || (tone === 'err' ? 6000 : 3200));
 }
 
 // ---------------------------------------------------------------- sheets (right drawer on desktop, bottom sheet on phone)

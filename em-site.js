@@ -11,6 +11,13 @@
   var $ = function (s, c) { return (c || doc).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || doc).querySelectorAll(s)); };
 
+  // ------------------------------------------------------------------ referral links (emtinting.com/?ref=code)
+  // Remember the code for 30 days; the quote form, booking form and AI chat add it to the lead they record so the CRM can credit the referrer.
+  try {
+    var refM = /[?&]ref=([a-z0-9-]{3,48})(?=[&#]|$)/i.exec(location.search);
+    if (refM) localStorage.setItem('em_ref', JSON.stringify({ c: refM[1].toLowerCase(), t: Date.now() }));
+  } catch (e) { /* storage blocked: the code still rides along in this page's URL */ }
+
   // ------------------------------------------------------------------ header
   var header = $('.emx-header');
   if (header) {

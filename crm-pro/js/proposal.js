@@ -5,6 +5,7 @@ import { db, store, byId, esc, icon, money, fullName, customerOf, vehicleOf, she
   ymd, addDays, todayYmd, phoneFmt, smsHref, quoteNo, formData } from './core.js';
 import { customerPicker, vehicleFields } from './forms.js';
 import { PRODUCTS, GROUPS, COVERAGES, product, DEFAULT_INTRO, finalPrice, proposalUrl, youtubeId } from '../../em-proposal-data.js';
+import { refFromUrl } from './growth.js';
 
 const lsGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } };
@@ -142,6 +143,7 @@ export function proposalSheet({ quoteId = null, customerId = null, lead = null, 
     await insert('crm_activity', { activity_type: 'proposal', customer_id, description: `quote:${id} ` + JSON.stringify(state) });
     lsSet('emx_sp_name', f.sp_n); lsSet('emx_sp_phone', f.sp_ph); lsSet('emx_sp_email', f.sp_em); if (f.intro) lsSet('emx_intro', f.intro);
     if (!existing) await logActivity('quote', `Proposal ${quoteNo({ id })} created (${o.length} solution${o.length > 1 ? 's' : ''})`, { customer_id });
+    if (!existing && lead && refFromUrl(lead.page_url)) await rpc('owner_set_quote_lead_source', { p_quote_id: id, p_source: 'Referral' }).catch(() => {});
     if (onSaved) onSaved(id);
     return byId('quotes', id);
   };

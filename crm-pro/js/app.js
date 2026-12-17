@@ -9,6 +9,7 @@ import { quotesView, invoicesView, openQuote, openInvoice, newQuoteSheet } from 
 import warranties, { openWarranty } from './warranties.js';
 import settingsView from './settings.js';
 import prospects from './prospects.js';
+import { followupsView, referralsView, followUpCount } from './growth.js';
 import { openAppointment, newAppointmentSheet } from './appointment.js';
 
 const VIEWS = [
@@ -17,6 +18,8 @@ const VIEWS = [
   { id: 'customers', label: 'Customers', icon: 'users', view: customers, tab: true },
   { id: 'dashboard', label: 'Insights', icon: 'chart', view: dashboard, tab: true },
   { id: 'prospects', label: 'Find customers', icon: 'radar', view: prospects },
+  { id: 'followups', label: 'Follow-ups', icon: 'bell', view: followupsView },
+  { id: 'referrals', label: 'Referrals', icon: 'gift', view: referralsView },
   { id: 'quotes', label: 'Quotes', icon: 'quote', view: quotesView },
   { id: 'invoices', label: 'Invoices', icon: 'receipt', view: invoicesView },
   { id: 'warranties', label: 'Warranties', icon: 'shield', view: warranties },
@@ -146,6 +149,8 @@ function mount(v, fresh) {
 function updateCounts() {
   const n = openLeadCount();
   app.querySelectorAll('[data-count="pipeline"]').forEach(c => { c.textContent = n || ''; c.hidden = !n; });
+  const f = followUpCount();
+  app.querySelectorAll('[data-count="followups"]').forEach(c => { c.textContent = f || ''; c.hidden = !f; });
 }
 
 // ------------------------------------------------------------------ menus
