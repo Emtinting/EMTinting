@@ -29,7 +29,25 @@ free daily Workers AI allowance. No API key or paid service is needed.
 - Model "thinking" is turned off (`enable_thinking: false`): a typical message uses about 22-30 neurons, so roughly 250-300 messages a day fit under the cap.
 - Per-visitor limit: 40 messages per 10 minutes.
 
+## CRM "Find customers" (outreach.js)
+The same Worker serves `/outreach/*` for the CRM's Find customers page. Owner only: each request must carry the CRM
+sign-in token (Supabase access token of emtinting@yahoo.com), checked against Supabase Auth.
+- `GET /outreach/state`, `POST /outreach/settings | add | read | write | update | delete` (see the top of `outreach.js`).
+- `read` fetches the business's homepage plus one more page (contact, or services/about), respects robots.txt
+  (`Disallow: /` for all agents = not read), keeps at most 450 KB per page, then asks Workers AI for a fit score and a
+  first email. `write` drafts follow-ups, answers to their replies and call talking points.
+- Nothing is emailed by the Worker. The CRM opens the owner's own mail app / Gmail / Yahoo Mail with the draft.
+- Storage: Durable Object `OutreachBook` (binding `BOOK`, one instance "owner"), added with migration tag `v2`
+  (`new_sqlite_classes: ["OutreachBook"]`). Do not repeat that migration on later deploys.
+- AI budget: counted in the `UsageCounter` instance "outreach" with its own cap `OUTREACH_NEURON_CAP` (2500 a day,
+  about 70 drafts). Chat (7,000) + outreach (2,500) stays under the 10,000 free neurons a day.
+
+| Name | Type | Value |
+|---|---|---|
+| `BOOK` | Durable Object, class `OutreachBook` (SQLite) | prospects + settings |
+| `OUTREACH_NEURON_CAP` | Text | `2500` |
+
 ## Redeploy
-Deployed through the Cloudflare API (multipart upload with `metadata` + `worker.js` as
-`application/javascript+module`); the Durable Object was created with migration tag `v1`
+Deployed through the Cloudflare API (multipart upload with `metadata` + `worker.js` and `outreach.js` as
+`application/javascript+module`, `main_module: worker.js`); the Durable Object was created with migration tag `v1`
 (`new_sqlite_classes: ["UsageCounter"]`). Do not repeat that migration on later deploys.
