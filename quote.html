@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>EM Tinting Proposal</title>
+<link rel="icon" href="/media/em-logo-white.webp">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#17191d;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.wrap{max-width:1080px;margin:auto;padding:28px 20px 130px}.top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding:22px 0;border-bottom:4px solid #ed1c24}.brand{font-size:34px;font-weight:950;letter-spacing:-1.5px;font-style:italic}.brand b{color:#ed1c24}.sub{color:#8b919b;font-size:13px;margin-top:4px}.proposal{text-align:right}.proposal b{display:block;font-size:18px}.customer{font-weight:850;text-transform:uppercase;margin:20px 0}.status{background:#eef0f3;border-radius:10px;padding:11px 14px;color:#69717d;font-size:13px;margin-bottom:18px}.hero{background:white;border:1px solid #dfe3e8;border-radius:16px;padding:28px;margin-top:20px}.hero h1{margin:0;font-size:31px}.hero p{color:#68717e;line-height:1.55}.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:18px}.option{display:flex;flex-direction:column;background:#fff;border:1px solid #dce1e7;border-radius:16px;padding:20px;min-height:440px;transition:.15s;cursor:pointer}.option:hover{border-color:#999}.option.selected{border:2px solid #ed1c24;box-shadow:0 0 0 3px rgba(237,28,36,.08)}.solution{color:#9098a5;font-size:11px;font-weight:850;letter-spacing:.08em}.film{font-size:20px;font-weight:900;margin-top:4px}.service{font-size:14px;font-weight:750;margin-top:4px}.price{font-size:31px;font-weight:950;margin:12px 0}.desc{color:#66707c;font-size:14px;line-height:1.5}.features{margin:10px 0 18px;padding:0;list-style:none}.features li{border-top:1px solid #e5e7eb;padding:10px 0;color:#59626e;font-size:13px}.features li:before{content:"✓";color:#ed1c24;font-weight:950;margin-right:10px}.choose{margin-top:auto;width:100%;border:1px solid #d9dee5;background:#fff;border-radius:10px;padding:13px;font-weight:850;cursor:pointer;color:inherit;font:inherit;font-weight:850}.option.selected .choose{background:#ed1c24;border-color:#ed1c24;color:#fff}.why{background:#fff;border:1px solid #dfe3e8;border-radius:16px;padding:30px;margin-top:22px;text-align:center}.why h2{font-size:31px;letter-spacing:.14em;margin:0 0 4px}.why h3{font-size:42px;margin:0;border-bottom:3px solid #ed1c24;display:inline-block}.why>p{color:#606a76}.benefits{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:25px}.benefit{padding:15px;border-right:1px solid #e3e5e8}.benefit:last-child{border:0}.benefit b{display:block;font-size:13px;margin:8px 0}.benefit span{font-size:12px;color:#747d89}.icon{font-size:25px;color:#ed1c24}.sticky{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.97);border-top:1px solid #dfe3e8;box-shadow:0 -6px 25px rgba(0,0,0,.08)}.bar{max-width:1080px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:18px}.total{flex:1}.total small{display:block;color:#7b8490}.total strong{font-size:23px}.btn{border:0;border-radius:10px;padding:15px 24px;font-weight:900;font-size:15px;cursor:pointer}.primary{background:#ed1c24;color:#fff}.primary:disabled{opacity:.4;cursor:default}.done{text-align:center}.book{display:inline-block;background:#17191d;color:white;text-decoration:none;margin-top:15px}.fine{font-size:12px;color:#7f8690;margin-top:18px}.err{color:#b3261e;font-size:13px;margin-top:6px}.muted{color:#68717e}a.tel{color:inherit}@media(max-width:720px){.wrap{padding:18px 14px 125px}.top{align-items:center}.brand{font-size:27px}.proposal{font-size:12px}.hero{padding:20px}.hero h1{font-size:25px}.options{grid-template-columns:1fr}.option{min-height:0}.why h2{font-size:21px}.why h3{font-size:30px}.benefits{grid-template-columns:1fr 1fr}.benefit{border:0}.bar{gap:10px}.btn{padding:14px 16px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="top"><div><div class="brand"><b>EM</b> TINTING</div><div class="sub">WINDOW TINT &amp; PPF · 346-804-9135</div></div><div class="proposal"><b>Vehicle Proposal</b></div></div><div class="hero"><p class="muted">Loading your proposal…</p></div></div>
+<script>
+(function(){
+  var API='https://neuginokjfvnkmlzhwoa.supabase.co/functions/v1/accept-quote';
+  var PHONE='346-804-9135';
+  var app=document.getElementById('app');
+  var token=new URLSearchParams(location.search).get('token')||'';
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function money(v){return '$'+Number(v||0).toFixed(2)}
+  function top(valid){return '<div class="top"><div><div class="brand"><b>EM</b> TINTING</div><div class="sub">WINDOW TINT &amp; PPF · <a class="tel" href="tel:+13468049135">'+PHONE+'</a></div></div><div class="proposal"><b>Vehicle Proposal</b>'+(valid?'<span>Valid until '+esc(valid)+'</span>':'')+'</div></div>'}
+  function message(text){app.innerHTML=top('')+'<div class="hero">'+esc(text)+'</div>'}
+  function features(o){if(o.film_package==='Ceramic Plus')return['Premium nano-ceramic heat rejection','Up to 92% infrared rejection','Up to 69% total solar energy rejection','99% UV rejection','Lifetime warranty'];if(o.film_package==='Ceramic IR')return['Nano-ceramic technology for everyday comfort','Strong infrared heat rejection','Clear, non-metallic construction','99% UV rejection','Lifetime warranty'];return['Deep black appearance and privacy','Dependable solar protection','Non-fading performance film','99% UV rejection','Lifetime warranty']}
+  function desc(o){return o.film_package==='Ceramic Plus'?'Our premium HITEK ceramic option for maximum heat rejection and comfort.':o.film_package==='Ceramic IR'?'HITEK nano-ceramic technology for strong heat rejection, clarity and daily comfort.':'HITEK performance film for privacy, style and dependable solar protection.'}
+  function accepted(d){
+    app.innerHTML=top('')+'<div class="hero done"><h1>✓ Proposal accepted</h1><p>Thank you, '+esc(d.first_name||d.customer_name)+'. You selected <b>'+esc(d.accepted_film_package)+'</b>'+(d.vehicle?' for your '+esc(d.vehicle):'')+'.</p><div class="price">'+money(d.accepted_amount)+'</div><a class="btn book" href="https://emtinting.com/?quote='+encodeURIComponent(token)+'#book">Book Appointment</a><p class="fine">Need a change? Call or text <a class="tel" href="tel:+13468049135">'+PHONE+'</a>.</p></div>';
+  }
+  function load(){
+    if(!token)return message('Invalid proposal link.');
+    fetch(API+'?format=json&token='+encodeURIComponent(token),{cache:'no-store'}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(res){
+      var d=res.d||{};
+      if(!res.ok){return message(d.error==='not_found'?'We could not find this proposal. Please contact EM Tinting at '+PHONE+'.':d.error==='invalid_link'?'Invalid proposal link.':'Something went wrong. Please contact EM Tinting at '+PHONE+'.')}
+      if(d.accepted)return accepted(d);
+      if(!d.options||!d.options.length)return message('Your proposal is being prepared. Please contact EM Tinting at '+PHONE+'.');
+      render(d);
+    }).catch(function(){message('We could not load your proposal. Please check your connection and refresh, or call EM Tinting at '+PHONE+'.')});
+  }
+  function render(d){
+    var valid=d.valid_until?new Date(d.valid_until+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
+    var cards=d.options.map(function(o,i){return '<div class="option" data-id="'+esc(o.id)+'" data-price="'+Number(o.amount)+'" data-name="'+esc(o.film_package)+'"><div class="solution">SOLUTION #'+(i+1)+(o.recommended?' · RECOMMENDED':'')+'</div><div class="film">'+esc(o.film_package)+'</div><div class="service">'+esc(o.service)+(o.shade?' · '+esc(o.shade):'')+'</div><div class="price">'+money(o.amount)+'</div><div class="desc">'+esc(desc(o))+'</div><ul class="features">'+features(o).map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul><button class="choose" type="button">Select this solution</button></div>'}).join('');
+    app.innerHTML=top(valid)+'<div class="customer">'+esc(d.customer_name)+(d.vehicle?' · '+esc(d.vehicle):'')+'</div><div class="status">🔗 Private proposal · 👁 Viewed by customer</div><section class="hero"><h1>Your personalized tint proposal</h1><p>Select the solution that works best for you. Once approved, EM Tinting will receive your selection and you can book your appointment.</p><div class="options">'+cards+'</div></section><section class="why"><h2>WHY CHOOSE</h2><h3><span style="color:#ed1c24">EM</span> TINTING</h3><p>Professional automotive window tint installation serving Houston &amp; Richmond.</p><div class="benefits"><div class="benefit"><div class="icon">◈</div><b>LIFETIME WARRANTY</b><span>Coverage against bubbling, peeling and fading where applicable.</span></div><div class="benefit"><div class="icon">♨</div><b>HITEK FILMS</b><span>Quality performance and ceramic film options.</span></div><div class="benefit"><div class="icon">✦</div><b>PRO INSTALLATION</b><span>Clean, careful installation for your vehicle.</span></div><div class="benefit"><div class="icon">★</div><b>LOCAL SERVICE</b><span>Houston &amp; Richmond, Texas.</span></div></div></section><div class="sticky"><div class="bar"><div class="total"><small>Your selection</small><strong id="total">Select a solution</strong><div class="err" id="err"></div></div><button id="continue" class="btn primary" type="button" disabled>Approve Selection</button></div></div>';
+    var cardsEls=[].slice.call(app.querySelectorAll('.option')),total=document.getElementById('total'),btn=document.getElementById('continue'),err=document.getElementById('err'),picked=null;
+    function choose(el){
+      if(picked===el){picked=null;el.classList.remove('selected');el.querySelector('.choose').textContent='Select this solution';total.textContent='Select a solution';btn.disabled=true;return}
+      picked=el;cardsEls.forEach(function(x){x.classList.toggle('selected',x===el);x.querySelector('.choose').textContent=x===el?'✓ Selected — tap to unselect':'Select this solution'});
+      total.textContent=el.dataset.name+' — '+money(el.dataset.price);btn.disabled=false;err.textContent='';
+    }
+    cardsEls.forEach(function(el){el.addEventListener('click',function(){choose(el)})});
+    btn.addEventListener('click',function(){
+      if(!picked)return;btn.disabled=true;btn.textContent='Sending…';err.textContent='';
+      var fd=new FormData();fd.append('option_id',picked.dataset.id);
+      fetch(API+'?token='+encodeURIComponent(token),{method:'POST',body:fd}).then(function(r){return r.json().then(function(x){return{ok:r.ok,x:x}})}).then(function(res){
+        if(!res.ok||!res.x||res.x.error)throw new Error();
+        load();
+      }).catch(function(){btn.disabled=false;btn.textContent='Approve Selection';err.textContent='That didn’t go through. Please try again or call '+PHONE+'.'});
+    });
+  }
+  load();
+})();
+</script>
+</body>
+</html>
