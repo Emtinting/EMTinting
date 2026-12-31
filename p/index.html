@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your EM Tinting Proposal</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Your personalized EM Tinting proposal. Pick your options and book right from your phone.">
+<meta property="og:site_name" content="EM Tinting">
+<meta property="og:title" content="Your EM Tinting Proposal">
+<meta property="og:description" content="Pick your options and book right from your phone.">
+<meta name="theme-color" content="#050506">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f4f5;color:#111;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.box{max-width:480px;margin:24px;background:#fff;border:1px solid #e4e4e7;border-radius:18px;padding:30px;text-align:center}
+h1{font-size:21px;margin:0 0 8px}a{color:#c8102e;font-weight:600}
+</style>
+</head>
+<body>
+<div class="box" id="box"><h1>Opening your proposal&hellip;</h1></div>
+<script>
+(async () => {
+  const box = document.getElementById('box');
+  const fail = () => { box.innerHTML = '<h1>We couldn\u2019t open this proposal</h1><p>The link may be incomplete or expired. Call or text us at <a href="tel:+13468049135">346-804-9135</a> and we\u2019ll send it again.</p>'; };
+  const q = location.search.slice(1), m = /(?:^|[&=])([0-9a-f]{8})(?:&|$)/i.exec(q);
+  if (!m) return fail();
+  try {
+    const r = await fetch('https://neuginokjfvnkmlzhwoa.supabase.co/rest/v1/rpc/get_proposal_link', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_T-XFCPWnkn_meQPK0AKA6A_hRvfRXGk' },
+      body: JSON.stringify({ p_code: m[1].toLowerCase() })
+    });
+    const payload = r.ok ? await r.json() : null;
+    if (typeof payload !== 'string' || !/^[zj][\w-]+$/.test(payload)) return fail();
+    location.replace('/proposal#p=' + payload);
+  } catch (e) { fail(); }
+})();
+</script>
+</body>
+</html>

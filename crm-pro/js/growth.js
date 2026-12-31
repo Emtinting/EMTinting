@@ -7,8 +7,7 @@
 // action is a crm_activity row. Descriptions start in plain words; the ids the CRM reads back are at the end.
 import { store, byId, esc, icon, money, ago, phoneFmt, smsHref, fullName, customerOf, vehicleOf, sheet, toast, busy, update, insert, remove, rpc,
   refetch, quoteNo, settings, onChange, badge, confirmBox, bookingValue, dateLabel, ymd } from './core.js';
-import { proposalFor, proposalPayload } from './proposal.js';
-import { proposalUrl } from '../../em-proposal-data.js';
+import { proposalFor, proposalPayload, sendableProposalUrl } from './proposal.js';
 import { openQuote } from './billing.js';
 import { openCustomer } from './customers.js';
 import { openLead } from './pipeline.js';
@@ -77,7 +76,7 @@ export const followUpCount = () => { const f = followUps(); return f.due.length 
 
 // the page the customer opened from the original message: the proposal page, or the quote page for emailed quotes
 export async function quoteLink(q) {
-  if (proposalFor(q.id)) { const p = proposalPayload(q); if (p) return proposalUrl(p); }
+  if (proposalFor(q.id)) { const p = proposalPayload(q); if (p) return sendableProposalUrl(q, p); }
   return q.acceptance_token ? `${SITE}/quote.html?token=${encodeURIComponent(q.acceptance_token)}` : '';
 }
 export function followUpMessage(q, step, link = '') {
