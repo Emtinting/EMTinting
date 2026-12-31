@@ -129,7 +129,8 @@ export function proposalSheet({ quoteId = null, customerId = null, lead = null, 
         else { const { error } = await db.from('quote_options').delete().eq('id', old[i].id); if (error) throw new Error(error.message); store.quote_options = store.quote_options.filter(q => q.id !== old[i].id); }
       }
     } else {
-      id = await rpc('save_multi_option_quote', { p_customer_id: customer_id, p_notes: null, p_options: options });
+      id = await rpc('save_multi_option_quote', { p_customer_id: customer_id, p_notes: null, p_options: options.slice(0, 3) });
+      for (let i = 3; i < options.length; i++) await insert('quote_options', { quote_id: id, ...options[i] }); // options past 3 are added one by one
       await refetch('quotes', id);
       const { data } = await db.from('quote_options').select('*').eq('quote_id', id);
       for (const q of data || []) if (!store.quote_options.some(x => x.id === q.id)) store.quote_options.push(q);
