@@ -68,7 +68,7 @@ export function archQuoteSheet({ quoteId = null, customerId = null } = {}) {
         <div class="field"><span>Glass area</span><div class="sq-total" id="sqTotal">0 sq ft</div></div>
       </div>
 
-      <h3 class="sec-title">Film options <small class="muted">— up to 3 choices for the customer</small></h3>
+      <h3 class="sec-title">Film options <small class="muted">— up to 10 choices for the customer</small></h3>
       <datalist id="arch-films">${filmList.map(f => `<option value="${esc(f)}">`).join('')}</datalist>
       <div id="opts" class="stack"></div>
       <button type="button" class="btn ghost sm" data-addopt>${icon('plus')}Add film option</button>
@@ -116,7 +116,7 @@ export function archQuoteSheet({ quoteId = null, customerId = null } = {}) {
     [...rowsEl.children].forEach((r, i) => { r.querySelector('.to-sq').textContent = sqftOf(v.rows[i]).toFixed(1) + ' ft²'; });
     [...optsEl.children].forEach((o, i) => { o.querySelector('.opt-total').textContent = money(c.options[i].total); });
     s.$('#sqTotal').textContent = `${c.glass.toLocaleString('en-US', { maximumFractionDigits: 1 })} sq ft${Number(v.waste) ? ` (${c.billable.toLocaleString('en-US', { maximumFractionDigits: 1 })} billable)` : ''}`;
-    s.$('[data-addopt]').hidden = optsEl.children.length >= 3;
+    s.$('[data-addopt]').hidden = optsEl.children.length >= 10;
     const best = c.options.find(o => o.recommended) || c.options[0];
     s.$('#sum').innerHTML = `<div><span>Glass</span><b>${c.glass.toLocaleString('en-US', { maximumFractionDigits: 1 })} sq ft · ${v.rows.reduce((n, r) => n + (Number(r.qty) || 0), 0)} panes</b></div>
       ${c.removal ? `<div><span>Film removal (${c.removalSq.toFixed(1)} sq ft)</span><b>${money(c.removal, true)}</b></div>` : ''}${c.extras ? `<div><span>Other charges</span><b>${money(c.extras, true)}</b></div>` : ''}
@@ -163,7 +163,8 @@ export function archQuoteSheet({ quoteId = null, customerId = null } = {}) {
         else { const { error } = await db.from('quote_options').delete().eq('id', old[i].id); if (error) throw new Error(error.message); store.quote_options = store.quote_options.filter(o => o.id !== old[i].id); }
       }
     } else {
-      id = await rpc('save_multi_option_quote', { p_customer_id: customer_id, p_notes: summary, p_options: options });
+      id = await rpc('save_multi_option_quote', { p_customer_id: customer_id, p_notes: summary, p_options: options.slice(0, 3) });
+      for (let i = 3; i < options.length; i++) await insert('quote_options', { quote_id: id, ...options[i] }); // options past 3 are added one by one
       await refetch('quotes', id);
       const { data } = await db.from('quote_options').select('*').eq('quote_id', id);
       for (const o of data || []) if (!store.quote_options.some(x => x.id === o.id)) store.quote_options.push(o);
@@ -249,7 +250,7 @@ export function printProposal(q) {
     h1{font-size:24px;margin:0 0 2px;letter-spacing:.02em}h2{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:#c8102e;margin:22px 0 8px}
     .muted{color:#666}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px}table{width:100%;border-collapse:collapse}th,td{padding:7px 8px;border-bottom:1px solid #e6e6e6;text-align:left}
     th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#666;background:#f6f6f6}.n{text-align:right;white-space:nowrap}tfoot td{font-weight:700;border-top:2px solid #111}
-    .opts{display:grid;grid-template-columns:repeat(${c.options.length},1fr);gap:12px}.opt{border:1px solid #ddd;border-radius:10px;padding:14px}.opt.rec{border:2px solid #c8102e}
+    .opts{display:grid;grid-template-columns:repeat(${Math.min(c.options.length, 3)},1fr);gap:12px}.opt{border:1px solid #ddd;border-radius:10px;padding:14px}.opt.rec{border:2px solid #c8102e}
     .opt h3{margin:0 0 2px;font-size:15px}.opt .tot{font-size:22px;font-weight:800;margin:8px 0 2px}.opt div{display:flex;justify-content:space-between;font-size:12px;color:#444}
     .tag{display:inline-block;background:#c8102e;color:#fff;font-size:10px;font-weight:700;letter-spacing:.08em;padding:2px 7px;border-radius:4px;text-transform:uppercase}
     .terms{white-space:pre-wrap;font-size:12px;color:#333}.sign{display:grid;grid-template-columns:2fr 1fr;gap:24px;margin-top:34px}.sign div{border-top:1px solid #111;padding-top:5px;font-size:11px;color:#555}

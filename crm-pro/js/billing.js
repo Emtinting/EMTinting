@@ -119,7 +119,7 @@ export function quickQuoteSheet({ customerId = null, lead = null, onSaved } = {}
   const s = sheet({ title: 'New quote', wide: true, body: `<form id="qf" class="stack">
       <div id="qcp"></div>
       <h3 class="sec-title">Vehicle</h3>${vehicleFields(veh, { vin: false })}
-      <h3 class="sec-title">Options <small class="muted">— give the customer up to 3 choices</small></h3>
+      <h3 class="sec-title">Options <small class="muted">— give the customer up to 10 choices</small></h3>
       <datalist id="emx-qsvc">${['Full Vehicle Tint', 'Front Two Windows', 'Windshield', 'Windshield Strip', 'Tint Removal', ...svcs].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       <div id="opts">${optRow(0, { film_package: firstFilm, shade: lead?.preferred_shade, recommended: true })}</div>
       <button type="button" class="btn ghost sm" data-add>${icon('plus')}Add option</button>
@@ -136,7 +136,7 @@ export function quickQuoteSheet({ customerId = null, lead = null, onSaved } = {}
   optsEl.addEventListener('change', e => { const row = e.target.closest('.qopt'); if (row && e.target.dataset.k !== 'amount') autoPrice(row); });
   form.vehicle_type.addEventListener('change', () => optsEl.querySelectorAll('.qopt').forEach(autoPrice));
   optsEl.addEventListener('click', e => { if (e.target.closest('[data-rm]')) { e.target.closest('.qopt').remove(); renumber(); } });
-  const renumber = () => { optsEl.querySelectorAll('.qopt').forEach((r, i) => { r.dataset.i = i; r.querySelector('.qopt-head b').textContent = 'Option ' + (i + 1); r.querySelector('[name=rec]').value = i; }); s.$('[data-add]').hidden = optsEl.children.length >= 3; };
+  const renumber = () => { optsEl.querySelectorAll('.qopt').forEach((r, i) => { r.dataset.i = i; r.querySelector('.qopt-head b').textContent = 'Option ' + (i + 1); r.querySelector('[name=rec]').value = i; }); s.$('[data-add]').hidden = optsEl.children.length >= 10; };
   s.$('[data-add]').onclick = () => { const next = ['Carbon', 'Ceramic IR', 'Ceramic Plus'][optsEl.children.length] || 'Ceramic IR'; const prev = optsEl.lastElementChild;
     optsEl.insertAdjacentHTML('beforeend', optRow(optsEl.children.length, { film_package: next, service: prev.querySelector('[data-k=service]').value, shade: prev.querySelector('[data-k=shade]').value })); renumber(); autoPrice(optsEl.lastElementChild); };
   optsEl.querySelectorAll('.qopt').forEach(autoPrice); renumber();
@@ -148,11 +148,12 @@ export function quickQuoteSheet({ customerId = null, lead = null, onSaved } = {}
     if (opts.some(o => !o.service || o.amount <= 0)) throw new Error('Enter a service and price for every option.');
     if (opts.length > 1 && !opts.some(o => o.recommended)) opts[0].recommended = true;
     const customer_id = await picker.resolve();
-    const id = await rpc('save_multi_option_quote', { p_customer_id: customer_id, p_notes: f.notes || null, p_options: opts });
+    const id = await rpc('save_multi_option_quote', { p_customer_id: customer_id, p_notes: f.notes || null, p_options: opts.slice(0, 3) });
+    for (let i = 3; i < opts.length; i++) await insert('quote_options', { quote_id: id, ...opts[i] }); // options past 3 are added one by one
     await refetch('quotes', id);
     for (const o of (await db.from('quote_options').select('*').eq('quote_id', id)).data || []) { const i = store.quote_options.findIndex(x => x.id === o.id); if (i < 0) store.quote_options.push(o); }
     await update('quotes', id, { vehicle_year: nul(f.vehicle_year), vehicle_make: nul(f.vehicle_make), vehicle_model: nul(f.vehicle_model), vehicle_type: nul(f.vehicle_type),
-      valid_until: nul(f.valid_until), preferred_shade: opts[0].shade, status: 'pending_review', quote_type: /ppf|paint/i.test(opts[0].service + opts[0].film_package) ? 'PPF' : 'Window Tint' });
+      valid_until: nul(f.valid_until), preferred_shade: opts[0].shade, status: 'pending_review', ...(opts.length > 3 ? (o => ({ amount: o.amount, service: o.service, film_package: o.film_package }))(opts.find(o => o.recommended) || opts[0]) : {}), quote_type: /ppf|paint/i.test(opts[0].service + opts[0].film_package) ? 'PPF' : 'Window Tint' });
     if (f.lead_source) await rpc('owner_set_quote_lead_source', { p_quote_id: id, p_source: f.lead_source }).catch(() => {});
     await logActivity('quote', `Quote ${quoteNo({ id })} created (${opts.length} option${opts.length > 1 ? 's' : ''})`, { customer_id });
     if (onSaved) onSaved(id);
