@@ -4,7 +4,7 @@
 import { db, store, byId, esc, icon, money, fullName, customerOf, vehicleOf, sheet, toast, busy, insert, update, rpc, refetch, settings, nul, logActivity,
   ymd, addDays, todayYmd, phoneFmt, smsHref, quoteNo, formData } from './core.js';
 import { customerPicker, vehicleFields } from './forms.js';
-import { PRODUCTS, GROUPS, COVERAGES, product, DEFAULT_INTRO, finalPrice, proposalUrl, youtubeId } from '../../em-proposal-data.js';
+import { PRODUCTS, GROUPS, COVERAGES, product, DEFAULT_INTRO, finalPrice, proposalUrl, shortProposalUrl, youtubeId } from '../../em-proposal-data.js';
 import { refFromUrl } from './growth.js';
 
 const lsGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
@@ -161,12 +161,22 @@ export function proposalPayload(q) {
     sp: p.sp, intro: p.intro, vid: youtubeId(p.vid) ? p.vid : '', valid: p.valid, multi: p.multi, d: String(q.created_at || todayYmd()).slice(0, 10), o: p.o };
 }
 
+/** the link to send: a short emtinting.com/p/?code link, or the full long link if the short one can't be saved */
+export async function sendableProposalUrl(q, payload) {
+  const long = await proposalUrl(payload);
+  try {
+    const code = await rpc('create_proposal_link', { p_payload: long.slice(long.indexOf('#p=') + 3), p_quote_id: String(q.id) });
+    if (/^[0-9a-f]{8}$/.test(code || '')) return shortProposalUrl(code);
+  } catch (e) { console.warn('Short proposal link not saved, sending the full link', e); }
+  return long;
+}
+
 /** proposal preview with Edit / Print / Open / Copy / Text / Email */
 export async function proposalPreview(quoteId) {
   const q = byId('quotes', quoteId); if (!q) return toast('Quote not found', 'err');
   const payload = proposalPayload(q); if (!payload) return toast('No proposal saved for this quote.', 'err');
-  const url = await proposalUrl(payload), c = customerOf(q), st = settings(), phone = String(c?.phone || '').replace(/\D/g, '').slice(-10);
-  const local = url.replace('https://emtinting.com', location.origin);
+  const long = await proposalUrl(payload), url = await sendableProposalUrl(q, payload), c = customerOf(q), st = settings(), phone = String(c?.phone || '').replace(/\D/g, '').slice(-10);
+  const local = long.replace('https://emtinting.com', location.origin);
   const s = sheet({ title: 'Proposal', wide: true, sub: `${esc(fullName(c))}${vehicleOf(q) ? ' · ' + esc(vehicleOf(q)) : ''} · ${q.sent_at ? 'sent ' + new Date(q.sent_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'not sent yet'}`,
     body: `<iframe class="prop-frame" src="${esc(local)}" title="Customer proposal preview"></iframe>`,
     foot: `<button class="btn ghost" data-a="edit">${icon('edit')}Edit</button><a class="btn ghost" data-a="print" href="${esc(local.replace('/proposal#', '/proposal?print=1#'))}" target="_blank" rel="noopener">${icon('printer')}Print / PDF</a>

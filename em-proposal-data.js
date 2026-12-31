@@ -57,6 +57,8 @@ export async function decodeProposal(s) {
 }
 export const PROPOSAL_ORIGIN = 'https://emtinting.com';
 export async function proposalUrl(p, origin = PROPOSAL_ORIGIN) { return `${origin}/proposal#p=${await encodeProposal(p)}`; }
+// short link (emtinting.com/p/?<code>): the payload is saved in Supabase (proposal_links) and the /p/ page looks it up
+export const shortProposalUrl = (code, origin = PROPOSAL_ORIGIN) => `${origin}/p/?${code}`;
 
 // YouTube: keep only a video id (never raw embed HTML)
 export const youtubeId = s => { const m = String(s || '').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/); return m ? m[1] : ''; };
